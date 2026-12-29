@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+{% block title %}Order confirmed{% endblock %}
+{% block body %}
+<section class="narrow center">
+<h1>Thank you for your order!</h1>
+<p>Order number <strong data-testid="order-id">{{ order.id }}</strong></p>
+<p>Total charged <strong data-testid="order-total">{{ order.totals.total_cents|money }}</strong> to card ending {{ order.card_last4 }}.</p>
+<p>A confirmation was sent to {{ order.ship_to.email }}.</p>
+<p><a class="btn" href="/orders">View your orders</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% macro stat(label, value, hint='', tone='') %}
+<div class="stat {{ tone }}">
+  <div class="stat-label">{{ label }}</div>
+  <div class="stat-value">{{ value }}</div>
+  {% if hint %}<div class="stat-hint">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro empty(text) %}<div class="empty">{{ text }}</div>{% endmacro %}
+
+{% macro progress(done, total) %}
+{% set pct = (done / total * 100)|round|int if total else 0 %}
+<div class="progress" role="progressbar" aria-label="Run progress" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+  <div style="width: {{ pct }}%"></div>
+  <span>{{ done }}/{{ total or '?' }} tests · {{ pct }}%</span>
+</div>
+{% endmacro %}
+
+{# Pass rate per run (line) with failed + flaky counts (bars). #}
+{% macro trend_chart(points) %}
+{% if not points %}
+{{ empty('No finished runs yet.') }}
+{% else %}
+{% set w, h, pad = 640, 180, 28 %}
+{% set step = (w - pad * 2) / ([points|length - 1, 1]|max) %}
+{% set scale = namespace(max_fail=1) %}
+{% for p in points %}{% set scale.max_fail = [scale.max_fail, p.failed + p.flaky]|max %}{% endfor %}
+<svg viewBox="0 0 {{ w }} {{ h }}" class="chart" role="img" aria-label="Pass rate per run">
+  {% for g in (0, 50, 100) %}
+  {% set y = h - pad - g / 100 * (h - pad * 2) %}
+  <line x1="{{ pad }}" x2="{{ w - pad }}" y1="{{ y }}" y2="{{ y }}" class="grid"></line>
+  <text x="4" y="{{ y + 4 }}" class="axis">{{ g }}%</text>
+  {% endfor %}
+  {% for p in points %}
+  {% set x = pad + loop.index0 * step %}
+  {% set bar = (p.failed + p.flaky) / scale.max_fail * (h - pad * 2) * 0.5 %}
+  <rect x="{{ '%.1f'|format(x - 6) }}" y="{{ '%.1f'|format(h - pad - bar) }}" width="12" height="{{ '%.1f'|format(bar) }}" class="bar-fail"><title>Run #{{ p.id }}: {{ p.failed }} failed, {{ p.flaky }} flaky</title></rect>
+  <text x="{{ '%.1f'|format(x) }}" y="{{ h - 8 }}" class="axis" text-anchor="middle">#{{ p.id }}</text>
+  {% endfor %}
+  <path class="line" d="{% for p in points %}{{ 'L' if loop.index0 else 'M' }}{{ '%.1f'|format(pad + loop.index0 * step) }},{{ '%.1f'|format(h - pad - p.passRate / 100 * (h - pad * 2)) }} {% endfor %}"></path>
+  <text x="{{ w - pad }}" y="12" class="axis" text-anchor="end">line: pass rate · bars: failed + flaky</text>
+  {% for p in points %}
+  <circle cx="{{ '%.1f'|format(pad + loop.index0 * step) }}" cy="{{ '%.1f'|format(h - pad - p.passRate / 100 * (h - pad * 2)) }}" r="4" class="dot"><title>Run #{{ p.id }}: {{ p.passRate }}% pass rate</title></circle>
+  {% endfor %}
+</svg>
+{% endif %}
+{% endmacro %}
+
+{# parts: list of (label, value, tone) #}
+{% macro donut(parts, label) %}
+{% set total = parts|sum(attribute=1) %}
+{% set circumference = 2 * 3.14159265 * 52 %}
+{% set at = namespace(offset=0) %}
+<div class="donut-wrap">
+  <svg viewBox="0 0 140 140" class="donut" role="img" aria-label="{{ label }}">
+    <circle cx="70" cy="70" r="52" class="donut-bg"></circle>
+    {% for name, value, tone in parts %}
+    {% set length = value / (total or 1) * circumference %}
+    <circle cx="70" cy="70" r="52" class="seg {{ tone }}" stroke-dasharray="{{ '%.2f'|format(length) }} {{ '%.2f'|format(circumference - length) }}" stroke-dashoffset="{{ '%.2f'|format(-at.offset) }}"></circle>
+    {% set at.offset = at.offset + length %}
+    {% endfor %}
+    <text x="70" y="66" text-anchor="middle" class="donut-num">{{ total }}</text>
+    <text x="70" y="84" text-anchor="middle" class="donut-cap">{{ label }}</text>
+  </svg>
+  <ul class="legend">
+    {% for name, value, tone in parts %}
+    <li><span class="swatch {{ tone }}"></span>{{ name }} <strong>{{ value }}</strong></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endmacro %}

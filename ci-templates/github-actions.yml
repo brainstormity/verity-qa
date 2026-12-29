@@ -1,7 +1,7 @@
 # GitHub Actions pipeline for Verity.
 # Kept outside .github/workflows on purpose: copy it to .github/workflows/ci.yml to enable it.
 #
-# Stages: static checks -> unit tests -> sharded Playwright suite -> merged HTML report.
+# Stages: static checks + unit tests -> pytest + Playwright suite in the official container -> reports as artefacts.
 name: CI
 
 on:
@@ -21,22 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run qa:validate
-      - run: npm run test:unit
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -r requirements.txt ruff
+      - run: ruff check .
+      - run: python scripts/validate_qa.py
+      - run: python -m pytest unit_tests -q
 
   e2e:
     needs: checks
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1/3, 2/3, 3/3]
+      image: mcr.microsoft.com/playwright/python:v1.66.1-noble
     env:
       CI: 'true'
       SHOP_TEST_HOOKS: '1'
@@ -46,34 +42,18 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional; @ai tests skip without it
     steps:
       - uses: actions/checkout@v4
-      - run: npm ci
+      - run: pip install -r requirements.txt
       - name: Start the application under test
         run: |
-          npx tsx apps/shop/src/server.ts > shop.log 2>&1 &
-          npx -y wait-on -t 30000 http://127.0.0.1:5300/api/health
-      - name: Run Playwright (shard ${{ matrix.shard }})
-        run: npx playwright test -c tests/playwright.config.ts --shard=${{ matrix.shard }} --reporter=blob
+          python -m verity_shop > shop.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5300/api/health && break; sleep 1; done
+      # Visual baselines are platform-specific (the committed ones are Linux aarch64). On another platform,
+      # generate baselines once with --update-snapshots and commit them, or add --grep-invert=@visual.
+      - name: Run the suite (4 parallel workers)
+        run: python -m pytest tests -n 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: blob-report-${{ strategy.job-index }}
-          path: tests/blob-report
-          retention-days: 7
-
-  report:
-    needs: e2e
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with: { path: all-blob-reports, pattern: blob-report-*, merge-multiple: true }
-      - run: npx playwright merge-reports --reporter html ./all-blob-reports
-      - uses: actions/upload-artifact@v4
-        with:
-          name: playwright-html-report
-          path: playwright-report
+          name: test-report
+          path: reports
           retention-days: 14

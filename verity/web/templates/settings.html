@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Integrations & settings{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Integrations &amp; settings</h1></div></header>
+
+<div class="grid2">
+  <section class="card">
+    <header class="card-head"><h2>Linear</h2></header>
+    {% if not linear.configured %}
+    <p>Not connected. Linear becomes the place where user stories, test cases and bugs live, and developers' status changes flow back here.</p>
+    <ol class="flow">
+      <li>In Linear open <strong>Settings → Security &amp; access → Personal API keys</strong> and create a key.</li>
+      <li>Add it to <code>.env</code> as <code>LINEAR_API_KEY</code>, plus <code>LINEAR_TEAM_KEY</code> (the prefix of your issue ids, e.g. <code>QA</code>).</li>
+      <li>Restart the dashboard, then press “Sync everything”.</li>
+    </ol>
+    {% elif linear.connected %}
+    <p>{{ badge('connected') }} as <strong>{{ linear.user }}</strong> to team <strong>{{ linear.team }}</strong>. Auto-create bugs: {{ 'on' if meta.linear.autoSync else 'off' }}.{% if linear.lastSync %} Last sync {{ linear.lastSync|time }}.{% endif %}</p>
+    <form method="post" action="/settings/linear-sync" class="actions left">
+      {{ csrf }}
+      <button class="btn primary" name="what" value="all">Sync everything</button>
+      <button class="btn secondary" name="what" value="stories">Push stories</button>
+      <button class="btn secondary" name="what" value="test-cases">Push test cases</button>
+      <button class="btn secondary" name="what" value="defects">Push defects</button>
+      <button class="btn secondary" name="what" value="pull">Pull status changes</button>
+    </form>
+    <p class="muted small">Status changes are also pulled every 2 minutes. A bug moved to Done in Linear becomes Fixed here and is verified by the next passing run.</p>
+    {% if meta.linear.lastError %}<div class="alert error">Last error: {{ meta.linear.lastError }}</div>{% endif %}
+    {% else %}
+    <div class="alert error">Configured but not reachable: {{ linear.error }}</div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>AI</h2></header>
+    <p>Status: {{ badge('ai' if meta.ai.enabled else 'rules') }} {{ 'model ' ~ meta.ai.model if meta.ai.enabled else 'rule-based fallback (no key)' }}</p>
+    <p class="muted small">Set <code>ANTHROPIC_API_KEY</code> (and optionally <code>AI_MODEL</code>) in <code>.env</code> to enable AI test design, spec generation, failure triage, the exploratory agent, AI assertions and report summaries. Usage so far: {{ meta.ai.usage.calls }} calls, {{ '{:,}'.format(meta.ai.usage.input + meta.ai.usage.output) }} tokens.</p>
+    <h3>Application under test</h3>
+    <p>{{ meta.shop.url }} {{ badge('online' if meta.shop.reachable else 'offline') }} · test hooks {{ 'on' if meta.shop.testHooks else 'off' }}</p>
+  </section>
+</div>
+
+<div class="grid2">
+  <section class="card">
+    <header class="card-head"><h2>Exit criteria (closure report)</h2></header>
+    <form method="post" action="/settings/exit-criteria">
+      {{ csrf }}
+      {% for key, value in settings.exitCriteria.items() %}
+      {% if value is boolean %}
+      <label class="check"><input type="checkbox" name="{{ key }}" value="1"{% if value %} checked{% endif %}> {{ criteria_labels.get(key, key) }}</label>
+      {% else %}
+      <label>{{ criteria_labels.get(key, key) }}<input type="number" name="{{ key }}" value="{{ value }}" min="0" step="any" required></label>
+      {% endif %}
+      {% endfor %}
+      <div class="actions left"><button class="btn primary">Save criteria</button></div>
+    </form>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>Nightly schedule</h2></header>
+    <form method="post" action="/settings/schedule">
+      {{ csrf }}
+      <label class="check"><input type="checkbox" name="enabled" value="1"{% if settings.schedule.enabled %} checked{% endif %}> Run automatically every night</label>
+      <div class="row">
+        <label>Hour (local time)
+          <select name="hour">{% for h in range(24) %}<option value="{{ h }}"{% if h == settings.schedule.hour %} selected{% endif %}>{{ '%02d'|format(h) }}:00</option>{% endfor %}</select>
+        </label>
+        <label>Suite
+          <select name="suite">{% for key, s in meta.suites.items() %}<option value="{{ key }}"{% if key == settings.schedule.suite %} selected{% endif %}>{{ s.label }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div class="actions left"><button class="btn primary">Save schedule</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

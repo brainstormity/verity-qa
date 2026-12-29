@@ -7,3 +7,9 @@ tests/.auth/
 apps/dashboard/web/dist/
 *.log
 .DS_Store
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

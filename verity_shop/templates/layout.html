@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · ShopLite</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/">ShopLite</a>
+  <nav aria-label="Main">
+    <a href="/">Catalog</a>
+    <a href="/orders">Orders</a>
+    <a href="/cart" class="cart-link">Cart <span class="badge" data-testid="cart-count" aria-label="{{ cart_count }} items in cart">{{ cart_count }}</span></a>
+    {% if user %}
+    <span class="hello" data-testid="user-greeting">Hi, {{ user.first_name }}</span>
+    <form method="post" action="/logout" class="inline"><button type="submit" class="link">Log out</button></form>
+    {% else %}
+    <a href="/login">Log in</a>
+    {% endif %}
+  </nav>
+</header>
+<main id="main">
+{% if flash %}
+<div class="flash {{ flash.kind }}" role="{{ 'alert' if flash.kind == 'error' else 'status' }}" data-testid="flash">{{ flash.text }}</div>
+{% endif %}
+{% block body %}{% endblock %}
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" data-testid="toast"></div>
+<footer class="foot">ShopLite · sample store used as the application under test · prices in USD</footer>
+</body>
+</html>

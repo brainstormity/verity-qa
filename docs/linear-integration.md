@@ -1,6 +1,6 @@
 # Linear integration
 
-[`apps/dashboard/server/linear.ts`](../apps/dashboard/server/linear.ts) talks to Linear's GraphQL API (`https://api.linear.app/graphql`). The mapping and sync rules are unit-tested against a fake endpoint (`linear.test.ts`).
+[`verity/linear.py`](../verity/linear.py) talks to Linear's GraphQL API (`https://api.linear.app/graphql`) with httpx. The mapping and sync rules are unit-tested against a fake endpoint (`unit_tests/test_linear.py`, using `httpx.MockTransport`).
 
 ## Setup
 

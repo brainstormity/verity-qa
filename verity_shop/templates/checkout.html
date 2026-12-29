@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}Checkout{% endblock %}
+{% macro field(id, label, autocomplete, type=None, inputmode=None, show_label=True) %}
+<div class="field">
+  {% if show_label %}
+  <label for="{{ id }}">{{ label }}</label>
+  {% endif %}
+  <input id="{{ id }}" name="{{ id }}" autocomplete="{{ autocomplete }}" value="{{ values.get(id, '') }}"{% if type %} type="{{ type }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}
+    {% if errors.get(id) %}aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}>
+  {% if errors.get(id) %}
+  <p class="error" id="{{ id }}-error">{{ errors[id] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block body %}
+{% set problems = errors.items()|rejectattr(0, 'equalto', 'payment')|list %}
+<h1>Checkout</h1>
+{% if problems or errors.payment %}
+<div class="flash error" role="alert" data-testid="error-summary" tabindex="-1">
+  <p><strong>{% if errors.payment %}{{ errors.payment }}{% else %}Please fix {{ problems|length }} {{ 'problem' if problems|length == 1 else 'problems' }}:{% endif %}</strong></p>
+  {% if problems %}
+  <ul>{% for key, message in problems %}<li><a href="#{{ key }}">{{ message }}</a></li>{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endif %}
+<div class="cart-layout">
+<form method="post" action="/checkout" novalidate class="checkout" aria-label="Checkout">
+  <fieldset><legend>Shipping</legend>
+    {{ field('fullName', 'Full name', 'name') }}
+    {{ field('email', 'Email', 'email', type='email', show_label=not email_label_missing) }}
+    {{ field('address', 'Street address', 'street-address') }}
+    <div class="row2">{{ field('city', 'City', 'address-level2') }}{{ field('zip', 'ZIP code', 'postal-code', inputmode='numeric') }}</div>
+  </fieldset>
+  <fieldset><legend>Payment</legend>
+    {{ field('cardNumber', 'Card number', 'cc-number', inputmode='numeric') }}
+    <div class="row2">{{ field('expiry', 'Expiry (MM/YY)', 'cc-exp') }}{{ field('cvc', 'CVC', 'cc-csc', inputmode='numeric') }}</div>
+    <p class="hint">Test cards: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined.</p>
+  </fieldset>
+  <button type="submit" class="btn wide">Place order · {{ totals.total_cents|money }}</button>
+</form>
+<aside class="summary" aria-label="Order summary">{% include "_totals.html" %}</aside>
+</div>
+{% endblock %}

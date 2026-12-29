@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}AI lab{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>AI lab</h1>
+    <p class="muted">Testing that goes beyond scripted checks. Mode: {{ badge('ai' if meta.ai.enabled else 'rules') }}
+      {% if meta.ai.enabled %}{{ meta.ai.model }} · {{ meta.ai.usage.calls }} calls · {{ '{:,}'.format(meta.ai.usage.input + meta.ai.usage.output) }} tokens used{% else %}No ANTHROPIC_API_KEY: features run in deterministic rule-based mode.{% endif %}</p>
+  </div>
+</header>
+
+<div class="grid3">
+  <section class="card">
+    <header class="card-head"><h2>✦ Exploratory agent</h2></header>
+    <p class="small">An agent drives a real browser toward a charter, reads the accessibility tree and screenshots, and reports bugs. Automatic oracles (server errors, exceptions, console errors) run in every mode.</p>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>✦ Test design</h2></header>
+    <p class="small">Generate draft test cases from a story's acceptance criteria (boundaries, negatives, edge cases) on the <a href="/requirements">Requirements</a> page, review them, then generate a Playwright spec on the test case page.</p>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>✦ Triage &amp; reporting</h2></header>
+    <p class="small">Classifies failures (product bug, test issue, environment, flaky) from the error, code, requirement and screenshot, spots duplicates, and writes the closure report's executive summary. The <code>expect_ai()</code> assertion checks screenshots against plain-English claims.</p>
+  </section>
+</div>
+
+<section class="card">
+  <header class="card-head"><h2>Start an exploratory session</h2></header>
+  <form method="post" action="/ai/sessions">
+    {{ csrf }}
+    <label>Charter<textarea name="charter" id="charter" rows="3" required>{{ charters[0] }}</textarea></label>
+    <div class="chips">
+      {% for c in charters %}<button type="button" class="chip as-btn" data-fill="#charter" data-value="{{ c }}">{{ c.split(':')[0][:48] }}…</button>{% endfor %}
+    </div>
+    <div class="row run-opts">
+      <label>Steps<select name="max_steps">{% for n in (5, 10, 15, 20, 25) %}<option{% if n == 10 %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+      <label class="check"><input type="checkbox" name="signed_in" value="1" checked> Start signed in</label>
+      <button class="btn primary">▶ Explore</button>
+    </div>
+  </form>
+</section>
+
+<div class="grid-side">
+  <section class="card" data-live="sessions">
+    <header class="card-head"><h2>Sessions</h2></header>
+    {% if sessions %}
+    <ul class="plain sessions">
+      {% for s in sessions %}
+      <li>
+        <a href="/ai?session={{ s.id }}"{% if current and current.id == s.id %} class="strong" aria-current="true"{% endif %}>#{{ s.id }} {{ s.charter[:50] }}…</a>
+        <div class="muted small">{{ badge('passed' if s.status == 'done' else 'running' if s.status == 'running' else 'failed') }} {{ s.mode }} · {{ s.started_at|time }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {{ empty('No sessions yet.') }}
+    {% endif %}
+  </section>
+
+  <div data-live="session"{% if current and current.status == 'running' %} data-explorer="{{ current.id }}"{% endif %}>
+    <section class="card">
+      {% if current %}
+      <header class="card-head">
+        <h2>Session #{{ current.id }} · {{ 'AI agent' if current.mode == 'ai' else 'heuristic monkey' }}</h2>
+        <div class="actions">
+          {% if current.status == 'done' %}<a class="btn secondary small" href="/files/explorer/{{ current.id }}/trace.zip" download>trace.zip</a>
+          {% else %}{{ badge('running' if current.status == 'running' else 'failed') }}{% endif %}
+        </div>
+      </header>
+      <p class="muted">{{ current.charter }}</p>
+      {% if current.summary %}<div class="alert ok">{{ current.summary }}</div>{% endif %}
+      {% if current.error %}<div class="alert error">{{ current.error }}</div>{% endif %}
+      <h3>Findings ({{ current.findings|length }})</h3>
+      {% if current.findings %}
+      <table class="table compact">
+        <tbody>
+          {% for f in current.findings %}
+          <tr>
+            <td>{{ badge(f.severity) }}</td>
+            <td><strong>{{ f.title }}</strong><div class="muted small">step {{ f.step }} · {{ f.oracle }} · {{ f.description[:220] }}</div></td>
+            <td>
+              {% if f.defectId %}<a href="/defects/{{ f.defectId }}">{{ defect_key(f.defectId) }}</a>
+              {% else %}<form method="post" action="/ai/sessions/{{ current.id }}/findings/{{ loop.index0 }}/defect">{{ csrf }}<button class="btn secondary small">Log defect</button></form>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      {{ empty('Exploring…' if current.status == 'running' else 'No findings.') }}
+      {% endif %}
+      <h3>Steps</h3>
+      <ol class="agent-steps">
+        {% for s in current.steps %}
+        <li{% if not s.ok %} class="failed"{% endif %}>
+          <a href="{{ s.screenshot|file_url }}" target="_blank" rel="noreferrer"><img src="{{ s.screenshot|file_url }}" alt="Step {{ s.index }}" loading="lazy"></a>
+          <div>
+            <strong>{{ s.index }}. {{ s.outcome }}</strong>
+            <div class="muted small">{{ s.thought }}</div>
+            <div class="muted small">{{ s.url|url_path }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      {{ empty('Start a session to see the agent work.') }}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

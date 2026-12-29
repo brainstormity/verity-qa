@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% block title %}Catalog{% endblock %}
+{% block body %}
+<h1>Catalog</h1>
+<form role="search" method="get" action="/" class="filters" aria-label="Filter products">
+  <div class="field"><label for="q">Search products</label><input id="q" name="q" type="search" value="{{ q }}" maxlength="80"></div>
+  <div class="field"><label for="category">Category</label><select id="category" name="category">
+    <option value="">All categories</option>
+    {% for name in categories %}
+    <option value="{{ name }}"{% if name == category %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select></div>
+  <div class="field"><label for="sort">Sort by</label><select id="sort" name="sort">
+    {% for value, label in SORTS %}
+    <option value="{{ value }}"{% if value == sort %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></div>
+  <button type="submit" class="btn">Apply</button>
+</form>
+<p class="muted" data-testid="result-count">{{ products|length }} {{ 'product' if products|length == 1 else 'products' }}{% if q %} for "{{ q }}"{% endif %}</p>
+{% if products %}
+<ul class="grid" aria-label="Products">
+{% for p in products %}
+<li><article class="card" data-testid="product-card" data-product-id="{{ p.id }}">
+  <h2><a href="/products/{{ p.id }}">{{ p.name }}</a></h2>
+  <p class="cat">{{ p.category }}</p>
+  <p class="rating" aria-label="Rated {{ '%g'|format(p.rating) }} out of 5">★ {{ '%.1f'|format(p.rating) }}</p>
+  <p class="price" data-testid="price">{{ p.price_cents|money }}</p>
+  {% if p.stock > 0 %}
+  <button type="button" class="btn" data-add="{{ p.id }}">Add to cart<span class="sr-only"> ({{ p.name }})</span></button>
+  {% else %}
+  <button type="button" class="btn" disabled>Out of stock<span class="sr-only"> ({{ p.name }})</span></button>
+  {% endif %}
+</article></li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="empty" role="status" data-testid="empty-results"><p>No products match "{{ q }}".</p><a href="/">Clear filters</a></div>
+{% endif %}
+{% endblock %}

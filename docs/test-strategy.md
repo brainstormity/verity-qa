@@ -13,7 +13,7 @@ How quality is assured for ShopLite, and the template for any application tested
 
 | Level | Where | Share | What it proves |
 |---|---|---|---|
-| Unit | `apps/**/*.test.ts` (node:test) | Many, milliseconds | Pricing rules, validation (Luhn, expiry), defect engine, triage, Linear mapping, reports |
+| Unit | `unit_tests/` (pytest) | Many, milliseconds | Pricing rules, validation (Luhn, expiry), defect engine, triage, Linear mapping, reports |
 | API / integration | `tests/specs/api` (Playwright `request`) | Medium, ~2 s total | Business rules at the service boundary, contract (schemas), authorization, latency |
 | UI end-to-end | `tests/specs/e2e`, `a11y`, `visual`, `security`, `perf` | Fewer, seconds each | Real user journeys, rendering, accessibility, visual layout |
 | Exploratory | AI explorer + manual charters | Session-based | What scripted tests did not think of |
@@ -58,13 +58,13 @@ The smoke suite (`@smoke`) is the P1 happy paths across desktop, mobile and API.
 
 | Environment | Purpose | Notes |
 |---|---|---|
-| Local | Developer runs, `npm start` | Faults off or on as needed |
-| CI | Every push/PR, nightly | Clean container, no faults, sharded |
+| Local | Developer runs, `scripts/start.sh` | Faults off or on as needed |
+| CI | Every push/PR, nightly | Clean container, no faults, parallel workers |
 | Test server (e.g. a Raspberry Pi) | Shared dashboard, demos, nightly runs | systemd services, LAN only |
 
 ## 7. Entry and exit criteria
 
-**Entry** (testing starts when): the build deploys and `/api/health` answers; requirements for the cycle are in `qa/requirements.yaml`; `npm run qa:validate` passes.
+**Entry** (testing starts when): the build deploys and `/api/health` answers; requirements for the cycle are in `qa/requirements.yaml`; `python scripts/validate_qa.py` passes.
 
 **Exit** (release when), evaluated automatically in the closure report:
 
@@ -91,4 +91,4 @@ See [defect-lifecycle.md](defect-lifecycle.md). Summary: automatic logging with 
 
 ## 10. Tools
 
-Playwright Test (TypeScript), axe-core, Zod, node:test, the Verity dashboard (runs, defects, reports), Linear (tracker), GitHub Actions (CI), and the Anthropic API for AI-assisted design, triage and exploration.
+pytest with Playwright for Python, pytest-xdist and pytest-rerunfailures, axe-core, pydantic, the Verity dashboard (runs, defects, reports), Linear (tracker), GitHub Actions (CI), and the Anthropic API for AI-assisted design, triage and exploration.

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Requirements & traceability{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Requirements &amp; traceability</h1>
+    <p class="muted">{{ stories|length }} user stories · {{ criteria|length }} acceptance criteria · {{ criteria|rejectattr('status', 'equalto', 'uncovered')|list|length }} covered · {{ criteria|selectattr('status', 'equalto', 'passed')|list|length }} verified. Source: <code>qa/requirements.yaml</code></p>
+  </div>
+  <div class="actions">
+    <a class="btn secondary" href="/api/reports/rtm.csv">Export RTM (CSV)</a>
+    <form method="post" action="/requirements/reload">{{ csrf }}<button class="btn secondary">Reload YAML</button></form>
+  </div>
+</header>
+{% if meta.qa.errors %}<div class="alert error">QA model errors: {{ meta.qa.errors|join(' · ') }}</div>{% endif %}
+{% if meta.qa.warnings %}<div class="alert warn">Coverage gaps: {{ meta.qa.warnings|join(' · ') }}</div>{% endif %}
+
+<section class="card" data-live="stories">
+  <table class="table">
+    <thead><tr><th>Story</th><th>Title</th><th>Priority</th><th>Acceptance criteria</th><th>Test cases</th><th>Open defects</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in stories %}
+      {% set expanded = open == s.id %}
+      <tr class="clickable" id="{{ s.id }}" data-toggle="detail-{{ s.id }}">
+        <td><button type="button" class="link" aria-expanded="{{ 'true' if expanded else 'false' }}"><span class="caret">{{ '▾' if expanded else '▸' }}</span> {{ s.id }}</button></td>
+        <td>{{ s.title }}<div class="muted small">{{ s.epic }}</div></td>
+        <td>{{ s.priority }}</td>
+        <td><div class="ac-dots">{% for a in s.acceptanceStatus %}<span class="dot-{{ a.status }}" title="{{ a.id }}: {{ a.status }}"></span>{% endfor %}</div></td>
+        <td>{{ s.testCases|length }}</td>
+        <td>{{ s.defects|length or '—' }}</td>
+        <td>{{ badge(s.status) }}</td>
+      </tr>
+      <tr class="detail-row" id="detail-{{ s.id }}"{% if not expanded %} hidden{% endif %}>
+        <td colspan="7">
+          <p class="story-text">{{ s.story }}</p>
+          {% if s.linear_url %}<p>Linear: <a href="{{ s.linear_url }}" target="_blank" rel="noreferrer">{{ s.linear_identifier }} ↗</a></p>{% endif %}
+          <table class="table compact">
+            <thead><tr><th>Criterion</th><th>Text</th><th>Covered by</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for a in s.acceptanceStatus %}
+              <tr>
+                <td>{{ a.id }}</td>
+                <td>{{ a.text }}</td>
+                <td>{% for t in a.testCases %}<a href="/test-cases/{{ t }}" class="chip">{{ t }}</a>{% else %}<span class="muted">none</span>{% endfor %}</td>
+                <td>{{ badge(a.status) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if s.defects %}
+          <p>Defects: {% for d in s.defects %}<a href="/defects/{{ d.id }}" class="chip">{{ defect_key(d.id) }} {{ badge(d.severity) }}</a>{% endfor %}</p>
+          {% endif %}
+          <div class="actions left">
+            <form method="post" action="/requirements/{{ s.id }}/generate-tests">{{ csrf }}<button class="btn primary small">✦ Design more test cases {{ 'with AI' if meta.ai.enabled else '(rule-based)' }}</button></form>
+            <a href="/test-cases?story={{ s.id }}" class="btn ghost small">View test cases</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not stories %}{{ empty('No stories loaded. Check qa/requirements.yaml.') }}{% endif %}
+</section>
+{% endblock %}

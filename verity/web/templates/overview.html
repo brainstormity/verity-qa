@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, empty, progress, trend_chart, donut %}
+{% block title %}Quality overview{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Quality overview</h1>
+    <p class="muted">ShopLite · requirements → tests → runs → defects, in one place.</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/runs">{{ csrf }}<input type="hidden" name="suite" value="smoke"><input type="hidden" name="workers" value="2"><button class="btn secondary">Run smoke</button></form>
+    <form method="post" action="/runs">{{ csrf }}<input type="hidden" name="suite" value="regression"><input type="hidden" name="workers" value="2"><button class="btn primary">Run full regression</button></form>
+  </div>
+</header>
+
+<div data-live="overview">
+  {% if active_run %}
+  <section class="card">
+    <header class="card-head"><h2><a href="/runs/{{ active_run.id }}">Run #{{ active_run.id }} in progress →</a></h2></header>
+    {{ progress(active_run.progress.done, active_run.progress.total) }}
+  </section>
+  {% endif %}
+
+  {% set last = data.trend[-1] if data.trend else none %}
+  {% set sev = data.defects.openBySeverity %}
+  {% set coverage = data.coverage %}
+  <div class="stats">
+    {{ stat('Pass rate (last run)', (last.passRate ~ '%') if last else '—', (last.label ~ ' · run #' ~ last.id) if last else 'No runs yet', ('good' if last.passRate >= 95 else 'warn' if last.passRate >= 80 else 'bad') if last else '') }}
+    {{ stat('Open defects', data.defects.open, 'S1 %d · S2 %d · S3 %d · S4 %d'|format(sev.S1, sev.S2, sev.S3, sev.S4), 'bad' if sev.S1 else 'warn' if data.defects.open else 'good') }}
+    {{ stat('Requirement coverage', ((coverage.acceptanceCovered / coverage.acceptance * 100)|round|int if coverage.acceptance else 0) ~ '%', '%d/%d criteria have tests · %d verified by passing runs'|format(coverage.acceptanceCovered, coverage.acceptance, coverage.acceptancePassing)) }}
+    {{ stat('Automation rate', ((data.tests.automated / data.tests.total * 100)|round|int if data.tests.total else 0) ~ '%', '%d automated · %d manual'|format(data.tests.automated, data.tests.manual) ~ ((' · %d drafts'|format(data.tests.drafts)) if data.tests.drafts else '')) }}
+    <div class="stat">
+      <div class="stat-label">Fault detection score</div>
+      <div class="stat-value">{{ '—' if fault_score is none else fault_score ~ '%' }}</div>
+      <div class="stat-hint"><a href="/faults">Injected faults caught by the suite</a></div>
+    </div>
+    {{ stat('Mean time to fix', '—' if data.defects.mttrHours is none else data.defects.mttrHours ~ ' h', data.defects.reopened ~ ' reopen(s)') }}
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <header class="card-head"><h2>Pass rate and failures per run</h2></header>
+      {{ trend_chart(data.trend) }}
+    </section>
+    <section class="card">
+      <header class="card-head"><h2>Test case status (latest result)</h2></header>
+      {% set ex = data.execution %}
+      {{ donut([('Passed', ex.passed, 'green'), ('Failed', ex.failed, 'red'), ('Flaky', ex.flaky, 'amber'), ('Blocked', ex.blocked, 'purple'), ('Not run', ex['not-run'] + ex.skipped, 'gray')], 'test cases') }}
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <header class="card-head"><h2>Defects by status</h2><div class="actions"><a href="/defects">All defects →</a></div></header>
+      {% if data.defects.total %}
+      <div class="hbars">
+        {% for status, n in data.defects.byStatus.items() %}
+        <div class="hbar">
+          <span class="hbar-label">{{ badge(status) }}</span>
+          <span class="hbar-track"><span style="width: {{ (n / data.defects.total * 100)|round(1) }}%"></span></span>
+          <strong>{{ n }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      {{ empty('No defects logged yet.') }}
+      {% endif %}
+    </section>
+    <section class="card">
+      <header class="card-head"><h2>Flaky tests</h2><div class="actions"><span class="muted small">last 15 runs</span></div></header>
+      {% if data.flaky %}
+      <table class="table compact">
+        <thead><tr><th>Test</th><th>Flaky</th><th>Flips</th><th>Score</th></tr></thead>
+        <tbody>
+          {% for f in data.flaky %}
+          <tr>
+            <td>{% if f.testCaseId %}<a href="/test-cases/{{ f.testCaseId }}">{{ f.testCaseId }}</a>{% endif %} {{ f.title }}</td>
+            <td>{{ f.flakyCount }}</td>
+            <td>{{ f.flips }}</td>
+            <td>{{ badge('flaky') }} {{ f.score }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      {{ empty('No flaky tests detected.') }}
+      {% endif %}
+    </section>
+  </div>
+
+  {% set run = data.lastRun %}
+  {% if run %}
+  <section class="card">
+    <header class="card-head"><h2>Latest run</h2><div class="actions"><a href="/runs/{{ run.id }}">Details →</a></div></header>
+    <p><strong>#{{ run.id }}</strong> {{ run.label }} · {{ badge(run.status) }} · {{ run.started_at|time }} · {{ run.duration_ms|duration }} · {{ run.passed }} passed, {{ run.failed }} failed, {{ run.flaky }} flaky</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

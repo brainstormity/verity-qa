@@ -1,0 +1,37 @@
+[project]
+name = "verity"
+version = "2.0.0"
+description = "End-to-end test automation platform: requirements, Playwright automation, defect lifecycle, closure reports, AI-assisted testing and Linear sync."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+dependencies = [
+  "playwright==1.66.1",
+  "pytest==9.2.0",
+  "pytest-xdist==3.9.0",
+  "pytest-rerunfailures==16.7",
+  "pytest-html==4.2.0",
+  "fastapi==0.170.1",
+  "uvicorn==0.58.0",
+  "jinja2==3.1.6",
+  "python-multipart==0.0.37",
+  "httpx==0.29.0",
+  "pydantic==2.14.4",
+  "pyyaml==6.0.5",
+  "pillow==13.0.0",
+]
+
+[tool.pytest.ini_options]
+# The dashboard runner invokes pytest with explicit paths and options, so no addopts/testpaths here.
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning:starlette.*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"verity_shop/store.py" = ["E501"]   # the demo catalogue reads best as one product per line
