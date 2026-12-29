@@ -1,0 +1,79 @@
+# GitHub Actions pipeline for Verity.
+# Kept outside .github/workflows on purpose: copy it to .github/workflows/ci.yml to enable it.
+#
+# Stages: static checks -> unit tests -> sharded Playwright suite -> merged HTML report.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * *'   # nightly regression
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run qa:validate
+      - run: npm run test:unit
+
+  e2e:
+    needs: checks
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
+    env:
+      CI: 'true'
+      SHOP_TEST_HOOKS: '1'
+      SHOP_FAULTS: ''          # CI tests the product as built: no injected faults
+      BASE_URL: http://127.0.0.1:5300
+      RUN_DIR: reports
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # optional; @ai tests skip without it
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Start the application under test
+        run: |
+          npx tsx apps/shop/src/server.ts > shop.log 2>&1 &
+          npx -y wait-on -t 30000 http://127.0.0.1:5300/api/health
+      - name: Run Playwright (shard ${{ matrix.shard }})
+        run: npx playwright test -c tests/playwright.config.ts --shard=${{ matrix.shard }} --reporter=blob
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blob-report-${{ strategy.job-index }}
+          path: tests/blob-report
+          retention-days: 7
+
+  report:
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { path: all-blob-reports, pattern: blob-report-*, merge-multiple: true }
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: playwright-report
+          retention-days: 14

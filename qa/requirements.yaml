@@ -1,0 +1,169 @@
+# Requirements for ShopLite, the sample application under test.
+# Source of truth for user stories and acceptance criteria. The dashboard loads
+# this file, links every test case to a story, builds the traceability matrix
+# and can push the stories to Linear.
+
+product: ShopLite
+version: "1.0"
+stories:
+  - id: US-01
+    epic: Accounts
+    title: Log in, register and log out
+    priority: P1
+    story: As a shopper, I want to log in or create an account so that my cart and orders are saved to me.
+    acceptance:
+      - id: AC-01.1
+        text: Given a registered, unlocked account, when I log in with the right email and password, then I am signed in and greeted by name.
+      - id: AC-01.2
+        text: Given a wrong email or password, when I log in, then I see "Invalid email or password." and stay signed out.
+      - id: AC-01.3
+        text: Given a locked account, when I log in, then I see "This account is locked. Contact support."
+      - id: AC-01.4
+        text: Given a new email, when I register with a name, a valid email and a password of 8+ characters containing a number, then my account is created and I am signed in.
+      - id: AC-01.5
+        text: When I log out, then my session ends and protected pages ask me to log in again.
+
+  - id: US-02
+    epic: Catalog
+    title: Search, filter and sort the catalog
+    priority: P1
+    story: As a shopper, I want to search, filter and sort products so that I find what I need quickly.
+    acceptance:
+      - id: AC-02.1
+        text: Searching a keyword returns every product whose name, description or category contains it, ignoring letter case.
+      - id: AC-02.2
+        text: A search with no matches shows an empty state with a way to clear filters.
+      - id: AC-02.3
+        text: Filtering by category shows only products in that category.
+      - id: AC-02.4
+        text: Sorting by price orders products correctly in both directions.
+
+  - id: US-03
+    epic: Cart
+    title: Add products to the cart
+    priority: P1
+    story: As a shopper, I want to add products to my cart from the catalog or a product page.
+    acceptance:
+      - id: AC-03.1
+        text: Clicking "Add to cart" adds the product, updates the cart badge and confirms with a message.
+      - id: AC-03.2
+        text: On a product page I can choose a quantity before adding.
+      - id: AC-03.3
+        text: Out-of-stock products cannot be added.
+      - id: AC-03.4
+        text: Guests who try to add to the cart are sent to the login page.
+
+  - id: US-04
+    epic: Cart
+    title: Review and change the cart
+    priority: P1
+    story: As a shopper, I want to change quantities and see correct totals before I pay.
+    acceptance:
+      - id: AC-04.1
+        text: Each line total equals unit price x quantity, to the cent, and the subtotal is the sum of line totals.
+      - id: AC-04.2
+        text: Changing a quantity recalculates line totals and the order summary without a page reload.
+      - id: AC-04.3
+        text: Quantity is limited to 1-10 per line.
+      - id: AC-04.4
+        text: Removing the last item shows the empty-cart state.
+      - id: AC-04.5
+        text: Shipping is free when the discounted subtotal is $50.00 or more, otherwise $5.99. Tax is 8% of the discounted subtotal.
+
+  - id: US-05
+    epic: Cart
+    title: Apply promo codes
+    priority: P2
+    story: As a shopper, I want to use a promo code so that I get the advertised discount.
+    acceptance:
+      - id: AC-05.1
+        text: SAVE10 takes 10% off the subtotal.
+      - id: AC-05.2
+        text: WELCOME5 takes $5.00 off subtotals of $25.00 or more and is refused below that.
+      - id: AC-05.3
+        text: Unknown codes show "This promo code is not valid." and expired codes show "This promo code has expired."
+
+  - id: US-06
+    epic: Checkout
+    title: Enter shipping and payment details
+    priority: P1
+    story: As a shopper, I want clear validation on the checkout form so that my order ships to the right place.
+    acceptance:
+      - id: AC-06.1
+        text: Submitting with missing or invalid fields shows an error summary and an inline error on each field.
+      - id: AC-06.2
+        text: ZIP code must be exactly 5 digits.
+      - id: AC-06.3
+        text: Card numbers must pass the Luhn check and the expiry date must not be in the past.
+
+  - id: US-07
+    epic: Checkout
+    title: Pay and get a confirmation
+    priority: P1
+    story: As a shopper, I want to pay and receive an order number.
+    acceptance:
+      - id: AC-07.1
+        text: A valid payment creates an order and shows its number and the total charged, which equals the cart total.
+      - id: AC-07.2
+        text: A declined card shows "Your card was declined." and keeps the cart intact.
+
+  - id: US-08
+    epic: Orders
+    title: Order history and orders API
+    priority: P2
+    story: As a shopper or an integrating system, I want to read my orders through the site and the API.
+    acceptance:
+      - id: AC-08.1
+        text: Placed orders appear in the order history, newest first.
+      - id: AC-08.2
+        text: The history shows a loading state, an empty state and a retryable error state.
+      - id: AC-08.3
+        text: The orders API follows its published contract (all documented fields present with the right types).
+      - id: AC-08.4
+        text: The API requires authentication and never returns another customer's order.
+
+  - id: US-09
+    epic: Quality
+    title: Accessibility (WCAG 2.2 AA)
+    priority: P1
+    story: As a shopper using assistive technology, I want every key page to be usable with a keyboard and a screen reader.
+    acceptance:
+      - id: AC-09.1
+        text: Catalog, cart and checkout pages have no serious or critical axe-core violations.
+      - id: AC-09.2
+        text: Every form field has an accessible name and the page offers a skip link to the main content.
+
+  - id: US-10
+    epic: Quality
+    title: Performance budgets
+    priority: P2
+    story: As a shopper, I want pages to load fast, even on a modest connection.
+    acceptance:
+      - id: AC-10.1
+        text: The catalog page responds in under 800 ms and finishes loading in under 1.5 s on the test environment.
+      - id: AC-10.2
+        text: The products API answers in under 300 ms at the 95th percentile.
+
+  - id: US-11
+    epic: Quality
+    title: Security basics
+    priority: P1
+    story: As the business, I want common web vulnerabilities prevented.
+    acceptance:
+      - id: AC-11.1
+        text: User input is HTML-escaped wherever it is shown (no reflected XSS).
+      - id: AC-11.2
+        text: Cart, checkout and orders pages require a signed-in user.
+      - id: AC-11.3
+        text: The login redirect only follows same-site paths (no open redirect).
+      - id: AC-11.4
+        text: Responses carry X-Content-Type-Options nosniff.
+
+  - id: US-12
+    epic: Quality
+    title: Visual consistency
+    priority: P3
+    story: As the brand owner, I want layout and styling to stay consistent between releases.
+    acceptance:
+      - id: AC-12.1
+        text: Key screens match their approved visual baselines on desktop and mobile.

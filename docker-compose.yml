@@ -1,0 +1,18 @@
+services:
+  verity:
+    build: .
+    ports:
+      - "5300:5300"   # ShopLite (application under test)
+      - "5310:5310"   # Verity dashboard
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+    volumes:
+      - verity-data:/app/data
+    ipc: host        # recommended by Playwright for Chromium stability
+    restart: unless-stopped
+
+volumes:
+  verity-data:

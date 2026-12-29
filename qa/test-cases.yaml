@@ -1,0 +1,618 @@
+# Test cases for ShopLite.
+# Every automated case is implemented by a Playwright test tagged with its id
+# (e.g. tag: ['@TC-030']). The dashboard matches results back to these ids to
+# build the traceability matrix and to log defects against the right story.
+#
+# type:       functional | negative | api | accessibility | performance | security | visual | ai | exploratory
+# priority:   P1 (release-blocking) | P2 | P3
+# automation: automated | manual
+
+cases:
+  # ---------------- US-01 Accounts
+  - id: TC-001
+    title: Log in with valid credentials
+    story: US-01
+    covers: [AC-01.1]
+    type: functional
+    priority: P1
+    automation: automated
+    preconditions: Unlocked account customer@shop.test exists.
+    steps:
+      - action: Open /login and enter a valid email and password
+        expected: The form accepts the input
+      - action: Click "Log in"
+        expected: The catalog opens with "Hi, Alex" in the header
+  - id: TC-002
+    title: Login rejects a wrong password
+    story: US-01
+    covers: [AC-01.2]
+    type: negative
+    priority: P1
+    automation: automated
+    steps:
+      - action: Log in with a valid email and a wrong password
+        expected: '"Invalid email or password." is shown and the user stays signed out'
+  - id: TC-003
+    title: A locked account cannot log in
+    story: US-01
+    covers: [AC-01.3]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Log in as locked@shop.test
+        expected: '"This account is locked. Contact support." is shown'
+  - id: TC-004
+    title: Register a new account
+    story: US-01
+    covers: [AC-01.4]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Open /register and enter a unique name, email and valid password
+        expected: Fields accept input
+      - action: Submit
+        expected: The user is signed in and "Your account is ready." is shown
+  - id: TC-005
+    title: Registration rejects invalid input (data-driven)
+    story: US-01
+    covers: [AC-01.4]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Submit the form with each invalid row (short password, password without a number, bad email, empty name)
+        expected: The matching inline error is shown and no account is created
+  - id: TC-006
+    title: Logging out ends the session
+    story: US-01
+    covers: [AC-01.5]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Log in, then click "Log out"
+        expected: '"You have been logged out." is shown'
+      - action: Open /cart
+        expected: The login page opens
+  - id: TC-007
+    title: Auth API returns a token and the right error codes
+    story: US-01
+    covers: [AC-01.1, AC-01.2, AC-01.3]
+    type: api
+    priority: P1
+    automation: automated
+    steps:
+      - action: POST /api/auth/login with valid, wrong and locked credentials
+        expected: 200 with a token, 401 and 423 respectively
+
+  # ---------------- US-02 Catalog
+  - id: TC-010
+    title: Search by keyword
+    story: US-02
+    covers: [AC-02.1]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Search for "headphones"
+        expected: Only products containing the keyword are listed and the count matches
+  - id: TC-011
+    title: Search ignores letter case
+    story: US-02
+    covers: [AC-02.1]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Search for "HEADPHONES"
+        expected: The same products as the lowercase search are listed
+  - id: TC-012
+    title: A search with no matches shows the empty state
+    story: US-02
+    covers: [AC-02.2]
+    type: negative
+    priority: P3
+    automation: automated
+    steps:
+      - action: Search for a nonsense word
+        expected: '"No products match" is shown with a Clear filters link'
+  - id: TC-013
+    title: Filter by category
+    story: US-02
+    covers: [AC-02.3]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Choose the Wearables category and apply
+        expected: Every listed product is in Wearables
+  - id: TC-014
+    title: Sort by price in both directions (data-driven)
+    story: US-02
+    covers: [AC-02.4]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Sort by "Price low to high" then "Price high to low"
+        expected: Prices are in ascending then descending order
+  - id: TC-015
+    title: Products API search, filter and schema
+    story: US-02
+    covers: [AC-02.1, AC-02.3]
+    type: api
+    priority: P2
+    automation: automated
+    steps:
+      - action: GET /api/products with q, category and sort parameters
+        expected: Results match the filters and every item matches the product schema
+
+  # ---------------- US-03 Add to cart
+  - id: TC-020
+    title: Add a product from the catalog
+    story: US-03
+    covers: [AC-03.1]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Click "Add to cart" on a product card
+        expected: The badge shows 1 and the message "Added ... to cart" appears
+  - id: TC-021
+    title: Add a chosen quantity from the product page
+    story: US-03
+    covers: [AC-03.2]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Open a product page, choose quantity 3 and add
+        expected: The badge shows 3
+  - id: TC-022
+    title: Out-of-stock products cannot be added
+    story: US-03
+    covers: [AC-03.3]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Find Halo Smart Ring (stock 0)
+        expected: Its button reads "Out of stock" and is disabled
+  - id: TC-023
+    title: Guests are sent to log in when adding to the cart
+    story: US-03
+    covers: [AC-03.4]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: As a guest click "Add to cart"
+        expected: The login page opens with a return link
+  - id: TC-024
+    title: Cart API validates add-to-cart requests
+    story: US-03
+    covers: [AC-03.3]
+    type: api
+    priority: P2
+    automation: automated
+    steps:
+      - action: POST /api/cart/items with an unknown product, an out-of-stock product and quantity 0
+        expected: 404, 409 and 400 with error messages
+
+  # ---------------- US-04 Cart
+  - id: TC-030
+    title: Line totals and subtotal are correct to the cent
+    story: US-04
+    covers: [AC-04.1]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Add 2 x Aurora Wireless Headphones ($129.99) and 3 x Braided USB-C Cable ($12.99)
+        expected: Line totals $259.98 and $38.97, subtotal $298.95
+  - id: TC-031
+    title: Changing a quantity recalculates totals
+    story: US-04
+    covers: [AC-04.2]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: In the cart change a quantity from 1 to 4
+        expected: Line total and summary update without a reload
+  - id: TC-032
+    title: Quantity is limited to 10 per line
+    story: US-04
+    covers: [AC-04.3]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Set a quantity to 11 in the cart (and via the API)
+        expected: The change is refused with a message and the quantity stays as it was
+  - id: TC-033
+    title: Removing the last item shows the empty cart
+    story: US-04
+    covers: [AC-04.4]
+    type: functional
+    priority: P3
+    automation: automated
+    steps:
+      - action: Remove the only item
+        expected: '"Your cart is empty." is shown'
+  - id: TC-034
+    title: Shipping threshold at $50.00 (boundary values)
+    story: US-04
+    covers: [AC-04.5]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Build carts just below, at and above $50.00
+        expected: $5.99 below, Free at and above the threshold
+  - id: TC-035
+    title: Tax is 8% of the discounted subtotal
+    story: US-04
+    covers: [AC-04.5]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Apply SAVE10 to a cart and compare tax with 8% of the discounted subtotal
+        expected: Tax equals 8% of (subtotal - discount), rounded to the cent
+
+  # ---------------- US-05 Promo codes
+  - id: TC-040
+    title: SAVE10 takes 10% off
+    story: US-05
+    covers: [AC-05.1]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Apply SAVE10
+        expected: '"Promo code SAVE10 applied." and a 10% discount line'
+  - id: TC-041
+    title: Unknown promo codes are refused
+    story: US-05
+    covers: [AC-05.3]
+    type: negative
+    priority: P3
+    automation: automated
+    steps:
+      - action: Apply NOPE123
+        expected: '"This promo code is not valid."'
+  - id: TC-042
+    title: Expired promo codes are refused
+    story: US-05
+    covers: [AC-05.3]
+    type: negative
+    priority: P1
+    automation: automated
+    steps:
+      - action: Apply EXPIRED20
+        expected: '"This promo code has expired." and no discount'
+  - id: TC-043
+    title: WELCOME5 minimum subtotal (boundary values)
+    story: US-05
+    covers: [AC-05.2]
+    type: negative
+    priority: P3
+    automation: automated
+    steps:
+      - action: Apply WELCOME5 to subtotals below and at $25.00 via the API
+        expected: Refused below $25.00 and accepted at $25.00
+
+  # ---------------- US-06 Checkout
+  - id: TC-050
+    title: Complete a purchase end to end
+    story: US-06
+    covers: [AC-06.1, AC-07.1]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Log in, add two products, open the cart and go to checkout
+        expected: Checkout shows the cart total
+      - action: Fill valid shipping and card 4242 4242 4242 4242 and place the order
+        expected: The confirmation shows an order number and the same total
+  - id: TC-051
+    title: Empty checkout shows an error summary
+    story: US-06
+    covers: [AC-06.1]
+    type: negative
+    priority: P1
+    automation: automated
+    steps:
+      - action: Clear the form and submit
+        expected: An error summary lists each problem and every invalid field has an inline error
+  - id: TC-052
+    title: ZIP must be exactly 5 digits (data-driven)
+    story: US-06
+    covers: [AC-06.2]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Submit ZIPs 1234, 123456, 12a45 and an empty value
+        expected: '"ZIP code must be 5 digits." for each'
+  - id: TC-053
+    title: Card number and expiry validation (data-driven)
+    story: US-06
+    covers: [AC-06.3]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Submit a Luhn-invalid number, a past expiry and a malformed expiry
+        expected: The matching inline errors are shown
+
+  # ---------------- US-07 Payment
+  - id: TC-060
+    title: A declined card keeps the cart
+    story: US-07
+    covers: [AC-07.2]
+    type: negative
+    priority: P1
+    automation: automated
+    steps:
+      - action: Pay with 4000 0000 0000 0002
+        expected: '"Your card was declined." and the cart still holds the items'
+  - id: TC-061
+    title: Charged total equals the cart total
+    story: US-07
+    covers: [AC-07.1]
+    type: functional
+    priority: P1
+    automation: automated
+    steps:
+      - action: Note the cart total, then pay
+        expected: The confirmation total equals the noted cart total
+
+  # ---------------- US-08 Orders
+  - id: TC-070
+    title: A placed order appears in the order history
+    story: US-08
+    covers: [AC-08.1]
+    type: functional
+    priority: P2
+    automation: automated
+    steps:
+      - action: Place an order (via the API for speed) then open /orders
+        expected: The order number and total are listed
+  - id: TC-071
+    title: Order history empty state
+    story: US-08
+    covers: [AC-08.2]
+    type: functional
+    priority: P3
+    automation: automated
+    steps:
+      - action: Open /orders as a new customer
+        expected: '"You have no orders yet."'
+  - id: TC-072
+    title: Order history recovers from an API error (network mock)
+    story: US-08
+    covers: [AC-08.2]
+    type: negative
+    priority: P2
+    automation: automated
+    steps:
+      - action: Make /api/orders return 500 once and open /orders
+        expected: An error with "Try again" is shown
+      - action: Click "Try again" with the API healthy
+        expected: The history loads
+  - id: TC-073
+    title: Order history shows a loading state (network delay)
+    story: US-08
+    covers: [AC-08.2]
+    type: functional
+    priority: P3
+    automation: automated
+    steps:
+      - action: Delay /api/orders by 1.5 s and open /orders
+        expected: '"Loading your orders…" is visible until the data arrives'
+  - id: TC-074
+    title: Orders API matches its contract
+    story: US-08
+    covers: [AC-08.3]
+    type: api
+    priority: P1
+    automation: automated
+    steps:
+      - action: POST /api/orders and GET /api/orders/{id}
+        expected: Both responses validate against the order schema and totals add up
+  - id: TC-075
+    title: Orders API authorization
+    story: US-08
+    covers: [AC-08.4]
+    type: security
+    priority: P1
+    automation: automated
+    steps:
+      - action: Call /api/orders without a token
+        expected: '401'
+      - action: Read another customer's order id
+        expected: '404'
+
+  # ---------------- US-09 Accessibility
+  - id: TC-080
+    title: Catalog has no serious accessibility violations
+    story: US-09
+    covers: [AC-09.1]
+    type: accessibility
+    priority: P1
+    automation: automated
+    steps:
+      - action: Run axe-core (WCAG 2.2 A/AA rules) on the catalog
+        expected: No serious or critical violations
+  - id: TC-081
+    title: Cart has no serious accessibility violations
+    story: US-09
+    covers: [AC-09.1]
+    type: accessibility
+    priority: P1
+    automation: automated
+    steps:
+      - action: Run axe-core on a cart with items
+        expected: No serious or critical violations
+  - id: TC-082
+    title: Checkout has no serious accessibility violations
+    story: US-09
+    covers: [AC-09.1, AC-09.2]
+    type: accessibility
+    priority: P1
+    automation: automated
+    steps:
+      - action: Run axe-core on the checkout form
+        expected: No serious or critical violations and every field has a label
+  - id: TC-083
+    title: Skip link moves focus to the main content
+    story: US-09
+    covers: [AC-09.2]
+    type: accessibility
+    priority: P3
+    automation: automated
+    steps:
+      - action: Press Tab on the catalog, then Enter
+        expected: The skip link is focused first and moves focus to the main content
+  - id: TC-084
+    title: Screen-reader walkthrough of checkout
+    story: US-09
+    covers: [AC-09.2]
+    type: accessibility
+    priority: P2
+    automation: manual
+    steps:
+      - action: With VoiceOver or NVDA complete a purchase using only the keyboard
+        expected: Every control is announced with a clear name and errors are read out
+
+  # ---------------- US-10 Performance
+  - id: TC-090
+    title: Catalog meets its load-time budget
+    story: US-10
+    covers: [AC-10.1]
+    type: performance
+    priority: P2
+    automation: automated
+    steps:
+      - action: Load the catalog and read the Navigation Timing API
+        expected: Response under 800 ms, load under 1.5 s
+  - id: TC-091
+    title: Products API p95 latency
+    story: US-10
+    covers: [AC-10.2]
+    type: performance
+    priority: P3
+    automation: automated
+    steps:
+      - action: Send 30 sequential requests to /api/products
+        expected: 95th percentile under 300 ms
+
+  # ---------------- US-11 Security
+  - id: TC-100
+    title: Search input is HTML-escaped
+    story: US-11
+    covers: [AC-11.1]
+    type: security
+    priority: P1
+    automation: automated
+    steps:
+      - action: Search for <img src=x onerror=alert(1)>
+        expected: The text is shown literally and no script runs
+  - id: TC-101
+    title: Protected pages require login
+    story: US-11
+    covers: [AC-11.2]
+    type: security
+    priority: P1
+    automation: automated
+    steps:
+      - action: As a guest open /cart, /checkout and /orders
+        expected: Each redirects to /login with a next parameter
+  - id: TC-102
+    title: Login does not follow external redirects
+    story: US-11
+    covers: [AC-11.3]
+    type: security
+    priority: P2
+    automation: automated
+    steps:
+      - action: Log in from /login?next=//evil.example
+        expected: The user lands on the shop home page
+  - id: TC-103
+    title: Security headers are present
+    story: US-11
+    covers: [AC-11.4]
+    type: security
+    priority: P3
+    automation: automated
+    steps:
+      - action: Request the home page and an API route
+        expected: '"X-Content-Type-Options: nosniff" is set and X-Powered-By is absent'
+
+  # ---------------- US-12 Visual
+  - id: TC-110
+    title: Catalog visual baseline
+    story: US-12
+    covers: [AC-12.1]
+    type: visual
+    priority: P3
+    automation: automated
+    steps:
+      - action: Capture the catalog filters and first product card
+        expected: Matches the approved screenshot within tolerance
+  - id: TC-111
+    title: Login page visual baseline
+    story: US-12
+    covers: [AC-12.1]
+    type: visual
+    priority: P3
+    automation: automated
+    steps:
+      - action: Capture the login card
+        expected: Matches the approved screenshot within tolerance
+  - id: TC-112
+    title: Cart layout on a phone
+    story: US-12
+    covers: [AC-12.1]
+    type: visual
+    priority: P3
+    automation: automated
+    steps:
+      - action: Open a filled cart on a Pixel-sized viewport
+        expected: Matches the approved mobile screenshot
+
+  # ---------------- AI-assisted and manual
+  - id: TC-120
+    title: AI visual check of the cart summary
+    story: US-04
+    covers: [AC-04.1, AC-04.5]
+    type: ai
+    priority: P3
+    automation: automated
+    steps:
+      - action: Ask a vision model whether the cart screenshot shows one Aurora Wireless Headphones line and a total that includes tax
+        expected: The model answers yes, with its reasoning attached to the report
+  - id: TC-121
+    title: Exploratory charter - break checkout with unusual input
+    story: US-06
+    covers: [AC-06.1]
+    type: exploratory
+    priority: P2
+    automation: manual
+    steps:
+      - action: Run the AI Explorer (or explore by hand) with unicode names, very long addresses and card numbers with spaces
+        expected: Findings are logged as defects or notes
+  - id: TC-122
+    title: Real-device smoke on iOS Safari
+    story: US-12
+    covers: [AC-12.1]
+    type: functional
+    priority: P3
+    automation: manual
+    steps:
+      - action: On an iPhone complete the TC-050 purchase
+        expected: The flow works and the layout matches the mobile baseline
