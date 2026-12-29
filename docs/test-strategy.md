@@ -1,6 +1,6 @@
 # Test strategy
 
-How quality is assured for ShopLite, and the template for any application tested with Verity.
+How quality is assured for ShopLite, and the template for any application tested with Verity QA.
 
 ## 1. Objectives
 
@@ -91,4 +91,4 @@ See [defect-lifecycle.md](defect-lifecycle.md). Summary: automatic logging with 
 
 ## 10. Tools
 
-pytest with Playwright for Python, pytest-xdist and pytest-rerunfailures, axe-core, pydantic, the Verity dashboard (runs, defects, reports), Linear (tracker), GitHub Actions (CI), and the Anthropic API for AI-assisted design, triage and exploration.
+pytest with Playwright for Python, pytest-xdist and pytest-rerunfailures, axe-core, pydantic, the Verity QA dashboard (runs, defects, reports), Linear (tracker), GitHub Actions (CI), and the Anthropic API for AI-assisted design, triage and exploration.

@@ -4,7 +4,7 @@ import pytest
 
 from scripts.validate_qa import check_automation, tagged_case_ids
 from verity.ai import rule_based_cases, save_spec, strip_fences, template_spec
-from verity.config import ROOT, Config, load_dotenv
+from verity.config import ROOT, Config, load_dotenv, public_shop_url
 from verity.db import Database
 from verity.errors import VerityError
 from verity.explorer import similar_title
@@ -230,3 +230,11 @@ def test_dotenv_fills_gaps_without_overriding(tmp_path):
     load_dotenv(tmp_path / ".env", env)
     config = Config.from_env(env)
     assert (config.host, config.keep_runs, config.public_url) == ("127.0.0.1", 7, "http://127.0.0.1:5310")
+
+
+def test_shop_link_uses_the_network_host_when_the_shop_is_local():
+    assert public_shop_url("http://127.0.0.1:5300", "http://192.168.0.136:5310") == "http://192.168.0.136:5300"
+    assert public_shop_url("http://127.0.0.1:5300", "") == "http://127.0.0.1:5300"
+    assert public_shop_url("https://staging.example.com", "http://192.168.0.136:5310") == "https://staging.example.com"
+    env = {"PUBLIC_URL": "http://192.168.0.136:5310", "SHOP_PUBLIC_URL": "http://shop.lan:8080/"}
+    assert Config.from_env(env).shop_public_url == "http://shop.lan:8080"

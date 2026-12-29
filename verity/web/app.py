@@ -34,7 +34,7 @@ def create_app(dashboard: Dashboard) -> FastAPI:
             await run_in_threadpool(dashboard.stop)
 
     app = FastAPI(
-        title="Verity",
+        title="Verity QA",
         version=VERSION,
         lifespan=lifespan,
         docs_url="/api/docs",

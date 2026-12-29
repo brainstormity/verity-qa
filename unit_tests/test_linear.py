@@ -23,7 +23,7 @@ STATES = [
     {"id": "s5", "name": "Done", "type": "completed", "position": 4},
     {"id": "s6", "name": "Canceled", "type": "canceled", "position": 5},
 ]
-ALL_LABELS = [{"id": n, "name": n, "team": None} for n in ("User Story", "Test Case", "Bug", "Verity")]
+ALL_LABELS = [{"id": n, "name": n, "team": None} for n in ("User Story", "Test Case", "Bug", "Verity QA")]
 
 
 class FakeLinear:
@@ -183,7 +183,7 @@ def test_local_status_changes_are_mirrored_and_commented_but_not_echoed(db):
 
     service.handle_event("status", change)
     assert fake.inputs("commentCreate") == [
-        {"issueId": "iss1", "body": "Verity: **Fixed → Verified** — Re-test passed"}
+        {"issueId": "iss1", "body": "Verity QA: **Fixed → Verified** — Re-test passed"}
     ]
     assert any(c["variables"] == {"id": "iss1", "input": {"stateId": "s5"}} for c in fake.calls)
 

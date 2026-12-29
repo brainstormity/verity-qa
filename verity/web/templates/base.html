@@ -3,15 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Verity{% endblock %} · Verity</title>
+  <title>{% block title %}Verity QA{% endblock %} · Verity QA</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M8 17l5 5 11-12' fill='none' stroke='white' stroke-width='4'/></svg>">
-  <link rel="stylesheet" href="/static/styles.css">
-  <script src="/static/app.js" defer></script>
+  <script>
+    // Theme before first paint: saved choice, otherwise the system setting.
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (_) {}
+      const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/styles.css?v=3">
+  <script src="/static/app.js?v=2" defer></script>
 </head>
 <body>
 <div class="shell">
   <aside class="side">
-    <a href="/" class="logo"><span class="logo-mark">✓</span> Verity</a>
+    <a href="/" class="logo"><span class="logo-mark">✓</span> Verity QA</a>
     <nav aria-label="Main">
       {% for to, label, icon in NAV %}
       {% set active = request.url.path == to if to == '/' else request.url.path.startswith(to) %}
@@ -27,7 +36,10 @@
         <dt>Linear</dt>
         <dd>{{ badge('connected' if meta.linear.configured else 'off') }}</dd>
       </dl>
-      <a href="{{ meta.shop.url }}" target="_blank" rel="noreferrer">Open ShopLite ↗</a>
+      <a href="{{ meta.shop.publicUrl }}" target="_blank" rel="noreferrer">Open ShopLite ↗</a>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">
+        <span aria-hidden="true">◐</span><span data-theme-label>Dark mode</span>
+      </button>
     </div>
   </aside>
   <main class="main" data-url="{{ page_url }}">

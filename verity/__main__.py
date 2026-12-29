@@ -19,7 +19,7 @@ def main() -> None:
     config = Config.from_env()
     dashboard = Dashboard(config)
     print(
-        f"Verity dashboard on http://{config.host}:{config.port} · testing {config.base_url} · "
+        f"Verity QA dashboard on http://{config.host}:{config.port} · testing {config.base_url} · "
         f"AI {'on' if ai_enabled() else 'off'} · Linear {'on' if dashboard.linear.configured else 'off'}",
         flush=True,
     )

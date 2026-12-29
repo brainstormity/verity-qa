@@ -18,19 +18,19 @@ Personal keys are sent as `Authorization: <key>`; OAuth tokens as `Authorization
 
 ## What is created
 
-| Verity | Linear issue | Details |
+| Verity QA | Linear issue | Details |
 |---|---|---|
 | Story `US-04` | `[US-04] Review and change the cart`, label **User Story** | Story text, acceptance criteria, linked test cases, priority from P1–P3 |
 | Test case `TC-030` | `[TC-030] …`, label **Test Case**, **sub-issue of its story** | Type, priority, automation, steps table, latest result and run |
-| Defect `DEF-003` | `[DEF-003] …`, label **Bug** | Priority from severity (S1 → Urgent … S4 → Low), steps, expected/actual, error, triage, evidence links, link back to Verity, **related to the story issue** |
+| Defect `DEF-003` | `[DEF-003] …`, label **Bug** | Priority from severity (S1 → Urgent … S4 → Low), steps, expected/actual, error, triage, evidence links, link back to Verity QA, **related to the story issue** |
 
-Labels (*User Story*, *Test Case*, *Bug*, *Verity*) are created on the team if they don't exist. Re-syncing updates existing issues instead of creating new ones (ids are stored locally).
+Labels (*User Story*, *Test Case*, *Bug*, *Verity QA*) are created on the team if they don't exist. Re-syncing updates existing issues instead of creating new ones (ids are stored locally).
 
 ## Status sync
 
-**Verity → Linear** (immediately, on every status change made in Verity):
+**Verity QA → Linear** (immediately, on every status change made in Verity QA):
 
-| Verity status | Linear state |
+| Verity QA status | Linear state |
 |---|---|
 | New, Open, Reopened | first *unstarted* state (Todo) |
 | In Progress | *started* state named "In Progress" |
@@ -38,9 +38,9 @@ Labels (*User Story*, *Test Case*, *Bug*, *Verity*) are created on the team if t
 | Verified, Closed | *completed* (Done) |
 | Rejected, Duplicate | *canceled* |
 
-A comment such as `Verity: Fixed → Verified — Re-test passed in run #12` is added each time.
+A comment such as `Verity QA: Fixed → Verified — Re-test passed in run #12` is added each time.
 
-**Linear → Verity** (every 2 minutes, or *Pull status changes*): only developer-side moves are applied, so QA-owned states are never overwritten.
+**Linear → Verity QA** (every 2 minutes, or *Pull status changes*): only developer-side moves are applied, so QA-owned states are never overwritten.
 
 | Linear state type | Local status | Result |
 |---|---|---|

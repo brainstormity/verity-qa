@@ -32,7 +32,7 @@ API_URL = "https://api.linear.app/graphql"
 PULL_INTERVAL_S = 120.0
 SEVERITY_TO_PRIORITY = {"S1": 1, "S2": 2, "S3": 3, "S4": 4}  # 1 urgent … 4 low
 PRIORITY_TO_LINEAR = {"P1": 2, "P2": 3, "P3": 4}
-LABELS = {"User Story": "#5e6ad2", "Test Case": "#26b5ce", "Bug": "#eb5757", "Verity": "#4f46e5"}
+LABELS = {"User Story": "#5e6ad2", "Test Case": "#26b5ce", "Bug": "#eb5757", "Verity QA": "#4f46e5"}
 
 
 class LinearError(VerityError):
@@ -191,7 +191,7 @@ def defect_description(defect: Row, public_url: str) -> str:
     numbered = "\n".join(s if s.startswith("—") else f"{i}. {s}" for i, s in enumerate(steps, 1))
     error = defect.get("error")
     blocks = [
-        f"**{defect_key(defect['id'])}** · Severity **{defect['severity']}** · Logged by Verity from {origin}",
+        f"**{defect_key(defect['id'])}** · Severity **{defect['severity']}** · Logged by Verity QA from {origin}",
         f"**Test case:** {defect.get('test_case_id') or '—'} · **Story:** {defect.get('story_id') or '—'}"
         f" · **Environment:** {defect.get('environment') or '—'}",
         "### Steps to reproduce",
@@ -207,7 +207,7 @@ def defect_description(defect: Row, public_url: str) -> str:
         "### Evidence\n" + "\n".join(f"- [{e['name']}]({public_url}/files/{e['path']})" for e in evidence)
         if evidence
         else "",
-        f"[Open in Verity]({public_url}/defects/{defect['id']})",
+        f"[Open in Verity QA]({public_url}/defects/{defect['id']})",
     ]
     return "\n\n".join(block for block in blocks if block)
 
@@ -282,7 +282,7 @@ class LinearSync:
             {
                 **issue,
                 "teamId": team["id"],
-                "labelIds": [labels[label], labels["Verity"]],
+                "labelIds": [labels[label], labels["Verity QA"]],
                 **({"parentId": parent_id} if parent_id else {}),
             }
         )
@@ -311,7 +311,7 @@ class LinearSync:
                             for c in cases
                             if c["story_id"] == story["id"]
                         ],
-                        f"_Synced from Verity · {story['epic']}_",
+                        f"_Synced from Verity QA · {story['epic']}_",
                     ]
                 )
                 self._upsert_issue(
@@ -384,7 +384,7 @@ class LinearSync:
                 client.update_issue(defect["linear_id"], issue)
                 return
             created = client.create_issue(
-                {**issue, "teamId": team["id"], "labelIds": [labels["Bug"], labels["Verity"]]}
+                {**issue, "teamId": team["id"], "labelIds": [labels["Bug"], labels["Verity QA"]]}
             )
             self.db.run(
                 "UPDATE defects SET linear_id = ?, linear_identifier = ?, linear_url = ?, linear_state = ? "
@@ -454,7 +454,7 @@ class LinearSync:
         state = state_for_status(team["states"], payload["to"])
         if state:
             client.update_issue(row["linear_id"], {"stateId": state["id"]})
-        client.comment(row["linear_id"], f"Verity: **{payload['from']} → {payload['to']}** — {payload['note']}")
+        client.comment(row["linear_id"], f"Verity QA: **{payload['from']} → {payload['to']}** — {payload['note']}")
         if state:
             self.db.run("UPDATE defects SET linear_state = ? WHERE id = ?", state["name"], payload["id"])
 

@@ -9,6 +9,23 @@ function localiseTimes(root = document) {
   $$('time[datetime]', root).forEach((t) => (t.textContent = dateFormat.format(new Date(t.dateTime))));
 }
 
+// ------------------------------------------------------------ theme (initial value is set inline in base.html)
+function setTheme(theme, save) {
+  document.documentElement.dataset.theme = theme;
+  if (save) try { localStorage.setItem('theme', theme); } catch (_) {}
+  const button = document.querySelector('[data-theme-toggle]');
+  if (!button) return;
+  button.setAttribute('aria-pressed', String(theme === 'dark'));
+  button.querySelector('[data-theme-label]').textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+}
+setTheme(document.documentElement.dataset.theme || 'light', false);
+// Follow the system setting until the user picks a theme.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (_) {}
+  if (!saved) setTheme(event.matches ? 'dark' : 'light', false);
+});
+
 function setExpanded(row, expanded) {
   const detail = document.getElementById(row.dataset.toggle);
   detail.hidden = !expanded;
@@ -25,6 +42,7 @@ document.addEventListener('click', (event) => {
   if (target.closest('[data-close]') || target.matches('dialog')) return target.closest('dialog').close();
   const fill = target.closest('[data-fill]');
   if (fill) return (document.querySelector(fill.dataset.fill).value = fill.dataset.value);
+  if (target.closest('[data-theme-toggle]')) return setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
   if (target.closest('a, input, select, label, summary, button:not(.link)')) return;
   const toggle = target.closest('[data-toggle]');
   if (toggle) return setExpanded(toggle, document.getElementById(toggle.dataset.toggle).hidden);

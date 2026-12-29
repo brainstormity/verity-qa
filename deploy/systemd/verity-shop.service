@@ -1,5 +1,5 @@
 [Unit]
-Description=Verity sample app under test (ShopLite)
+Description=Verity QA sample app under test (ShopLite)
 After=network-online.target
 Wants=network-online.target
 

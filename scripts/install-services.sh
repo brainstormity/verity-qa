@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Verity as two systemd services (sample shop + dashboard) for the current user.
+# Installs Verity QA as two systemd services (sample shop + dashboard) for the current user.
 # Usage: bash scripts/install-services.sh        (run from the repository root, needs sudo)
 set -euo pipefail
 

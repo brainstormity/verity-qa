@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-                         ┌──────────────────────── Verity dashboard (Python · FastAPI · uvicorn) ─────────────────────────┐
+                         ┌──────────────────────── Verity QA dashboard (Python · FastAPI · uvicorn) ─────────────────────────┐
  Browser (Jinja2 pages ─►│  HTML pages + JSON API (/api) + SSE                                                            │
   + a little JS)         │   ├─ qa.py         loads + validates qa/*.yaml  ─────────────► SQLite (stdlib sqlite3)         │
                          │   ├─ runner.py     queue → spawns `python -m pytest` ──┐         stories, test_cases, runs,     │

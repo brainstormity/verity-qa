@@ -42,7 +42,7 @@ class BasicAuthMiddleware:
             await self.app(scope, receive, send)
             return
         response = PlainTextResponse(
-            "Authentication required", status_code=401, headers={"WWW-Authenticate": 'Basic realm="Verity"'}
+            "Authentication required", status_code=401, headers={"WWW-Authenticate": 'Basic realm="Verity QA"'}
         )
         await response(scope, receive, send)
 

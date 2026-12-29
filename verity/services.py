@@ -42,7 +42,7 @@ from .runner import SUITES, NightlyScheduler, Runner, RunRequest, grep_for_cases
 from .shop import HOOKS_HINT, ShopClient
 from .util import load_json, now_iso
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 MANUAL_STATUSES = ("pass", "fail", "blocked")
 RESULT_JSON_COLUMNS = ("test_case_ids", "story_ids", "tags", "steps", "attachments", "annotations", "title_path")
 
@@ -86,7 +86,7 @@ class Dashboard:
         return {
             "version": VERSION,
             "publicUrl": self.config.public_url,
-            "shop": {"url": self.config.base_url, **self.shop.health()},
+            "shop": {"url": self.config.base_url, "publicUrl": self.config.shop_public_url, **self.shop.health()},
             "ai": ai_status(self.db),
             "linear": {
                 "configured": self.linear.configured,

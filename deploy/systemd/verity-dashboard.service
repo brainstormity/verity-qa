@@ -1,5 +1,5 @@
 [Unit]
-Description=Verity test automation dashboard
+Description=Verity QA test automation dashboard
 After=network-online.target verity-shop.service
 Wants=network-online.target
 

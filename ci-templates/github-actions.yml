@@ -1,4 +1,4 @@
-# GitHub Actions pipeline for Verity.
+# GitHub Actions pipeline for Verity QA.
 # Kept outside .github/workflows on purpose: copy it to .github/workflows/ci.yml to enable it.
 #
 # Stages: static checks + unit tests -> pytest + Playwright suite in the official container -> reports as artefacts.

@@ -176,7 +176,7 @@ def execution_report(db: Database, run_id: int, *, base_url: str, public_url: st
         "## Artefacts",
         f"- HTML report: {public_url}/files/runs/{run_id}/html/index.html",
         f"- JUnit XML: {public_url}/files/runs/{run_id}/junit.xml",
-        f"_Generated {_date(now_iso())} by Verity._",
+        f"_Generated {_date(now_iso())} by Verity QA._",
     ]
     return "\n\n".join(block for block in blocks if block)
 
