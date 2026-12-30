@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Defects{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Defects</h1>
+    <p class="muted">Logged automatically from failed runs (with evidence and triage), from the AI explorer, or by hand. A passing re-test verifies a fixed defect; a new failure reopens it.{{ ' Synced with Linear.' if meta.linear.configured }}</p>
+  </div>
+  <div class="actions">
+    <form method="get" action="/defects">
+      <input type="hidden" name="view" value="{{ view }}">
+      <select name="severity" aria-label="Severity" data-autosubmit>
+        <option value="">All severities</option>
+        {% for s in severities %}<option{% if s == severity %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </form>
+    <nav class="seg" aria-label="View">
+      {% for key, label in (('board', 'Board'), ('table', 'Table')) %}
+      <a href="/defects?view={{ key }}{% if severity %}&severity={{ severity }}{% endif %}"{% if view == key %} class="on" aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <button type="button" class="btn primary" data-open="new-defect">Log defect</button>
+  </div>
+</header>
+
+<div data-live="defects">
+  {% if not defects %}
+  <section class="card">{{ empty('No defects yet. Run a suite with a fault switched on (Fault injection) to see the workflow.') }}</section>
+  {% elif view == 'board' %}
+  <div class="board">
+    {% for title, items in columns %}
+    <section class="col">
+      <h2>{{ title }} <span class="muted">{{ items|length }}</span></h2>
+      {% for d in items %}
+      <a href="/defects/{{ d.id }}" class="dcard">
+        <div class="dcard-top"><strong>{{ d.key }}</strong> {{ badge(d.severity) }} {{ badge(d.status) }}</div>
+        <div class="dcard-title">{{ d.title }}</div>
+        <div class="muted small">{{ d.test_case_id or d.source }} · ×{{ d.occurrences }}{% if d.linear_identifier %} · {{ d.linear_identifier }}{% endif %}{% if d.passing_since_run %} · passing since #{{ d.passing_since_run }}{% endif %}</div>
+      </a>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <section class="card">
+    <table class="table">
+      <thead><tr><th>Defect</th><th>Title</th><th>Severity</th><th>Status</th><th>Test case</th><th>Seen</th><th>Triage</th><th>Linear</th></tr></thead>
+      <tbody>
+        {% for d in rows %}
+        <tr class="clickable" data-href="/defects/{{ d.id }}">
+          <td><a href="/defects/{{ d.id }}">{{ d.key }}</a></td>
+          <td>{{ d.title }}</td>
+          <td>{{ badge(d.severity) }}</td>
+          <td>{{ badge(d.status) }}</td>
+          <td>{{ d.test_case_id or '—' }}</td>
+          <td>×{{ d.occurrences }}</td>
+          <td>{{ (d.triage.category ~ ' (' ~ d.triage.mode ~ ')') if d.triage else '—' }}</td>
+          <td>{{ d.linear_identifier or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not rows %}{{ empty('No defects with this severity.') }}{% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<dialog class="modal wide" id="new-defect" aria-labelledby="new-defect-title">
+  <form method="post" action="/defects" class="modal-body">
+    {{ csrf }}
+    <header class="card-head"><h2 id="new-defect-title">Log a defect</h2><button type="button" class="btn ghost small" data-close aria-label="Close">✕</button></header>
+    <label>Title<input name="title" placeholder="What is wrong, where" required></label>
+    <div class="row">
+      <label>Severity
+        <select name="severity"><option value="S1">S1 blocker</option><option value="S2">S2 major</option><option value="S3" selected>S3 minor</option><option value="S4">S4 trivial</option></select>
+      </label>
+      <label>Story<input name="story_id" placeholder="US-04"></label>
+      <label>Test case<input name="test_case_id" placeholder="TC-030"></label>
+    </div>
+    <label>Steps to reproduce (one per line)<textarea name="steps" rows="4"></textarea></label>
+    <div class="row">
+      <label>Expected<textarea name="expected" rows="2"></textarea></label>
+      <label>Actual<textarea name="actual" rows="2"></textarea></label>
+    </div>
+    <div class="actions"><button class="btn primary">Log defect</button></div>
+  </form>
+</dialog>
+{% endblock %}

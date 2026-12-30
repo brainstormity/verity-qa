@@ -3,14 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env ] || cp .env.example .env
-set -a; . ./.env; set +a
-[ -d apps/dashboard/web/dist ] || npm run build
+PY="${PYTHON:-.venv/bin/python}"
+[ -x "$PY" ] || command -v "$PY" >/dev/null || PY=python3
 
-npx tsx apps/shop/src/server.ts &
+"$PY" -m verity_shop &
 SHOP=$!
-NODE_OPTIONS=--disable-warning=ExperimentalWarning npx tsx apps/dashboard/server/index.ts &
+"$PY" -m verity &
 DASH=$!
 trap 'kill $SHOP $DASH 2>/dev/null' INT TERM EXIT
-echo "ShopLite:  http://${HOST:-127.0.0.1}:${SHOP_PORT:-5300}"
-echo "Dashboard: http://${HOST:-127.0.0.1}:${DASHBOARD_PORT:-5310}"
 wait

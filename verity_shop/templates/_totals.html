@@ -1,0 +1,9 @@
+<dl class="totals" data-testid="totals">
+  <div><dt>Subtotal</dt><dd data-testid="subtotal">{{ totals.subtotal_cents|money }}</dd></div>
+  {% if totals.discount_cents %}
+  <div><dt>Discount ({{ totals.promo }})</dt><dd data-testid="discount">−{{ totals.discount_cents|money }}</dd></div>
+  {% endif %}
+  <div><dt>Shipping</dt><dd data-testid="shipping">{{ totals.shipping_cents|money if totals.shipping_cents else 'Free' }}</dd></div>
+  <div><dt>Tax (8%)</dt><dd data-testid="tax">{{ totals.tax_cents|money }}</dd></div>
+  <div class="grand"><dt>Total</dt><dd data-testid="total">{{ totals.total_cents|money }}</dd></div>
+</dl>

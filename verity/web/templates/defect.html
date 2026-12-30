@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}{{ defect.key }} · {{ defect.title }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div data-live="defect-head">
+    <p class="crumbs"><a href="/defects">Defects</a> / {{ defect.key }}</p>
+    <h1>{{ defect.key }} · {{ defect.title }}</h1>
+    <p>{{ badge(defect.status) }} {{ badge(defect.severity) }}
+      <span class="muted">{{ defect.source }} · seen ×{{ defect.occurrences }} · created {{ defect.created_at|time }}{% if defect.last_run_id %} · last failed in run #{{ defect.last_run_id }}{% endif %}</span></p>
+    {% if defect.passing_since_run and defect.status in ('New', 'Open', 'In Progress', 'Reopened') %}
+    <div class="alert ok">The linked test has passed since run #{{ defect.passing_since_run }}. If the fix is intended, mark it Fixed and verify.</div>
+    {% endif %}
+  </div>
+  <div class="actions">
+    {% if defect.linear_url %}
+    <a class="btn secondary" href="{{ defect.linear_url }}" target="_blank" rel="noreferrer">{{ defect.linear_identifier }} · {{ defect.linear_state }} ↗</a>
+    {% elif meta.linear.configured %}
+    <form method="post" action="/defects/{{ defect.id }}/linear">{{ csrf }}<button class="btn secondary">Create in Linear</button></form>
+    {% endif %}
+    {% if grep %}
+    <form method="post" action="/runs">{{ csrf }}<input type="hidden" name="suite" value="custom"><input type="hidden" name="grep" value="{{ grep }}"><input type="hidden" name="label" value="Re-test {{ defect.key }}"><button class="btn secondary">▶ Re-test</button></form>
+    {% endif %}
+  </div>
+</header>
+
+<section class="card">
+  <header class="card-head"><h2>Workflow</h2></header>
+  <div class="workflow">{% for s in workflow %}<span class="wf-step{% if s == defect.status %} current{% endif %}">{{ s }}</span>{% endfor %}</div>
+  <form id="workflow" method="post" action="/defects/{{ defect.id }}">{{ csrf }}<button hidden tabindex="-1">Add comment</button></form>
+  <form id="severity" method="post" action="/defects/{{ defect.id }}">{{ csrf }}</form>
+  <div class="row">
+    <label>Note (optional)<input name="note" form="workflow" placeholder="Why the change, build number, etc."></label>
+    <label>Severity
+      <select name="severity" form="severity" data-autosubmit>
+        {% for s in severities %}<option{% if s == defect.severity %} selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="actions left">
+    {% for t in defect.transitions %}
+    <button form="workflow" name="status" value="{{ t }}" class="btn small {{ 'danger' if t in ('Reopened', 'Rejected') else 'primary' if t in ('Closed', 'Verified') else 'secondary' }}">→ {{ t }}</button>
+    {% endfor %}
+    <button form="workflow" class="btn ghost small">Add comment</button>
+  </div>
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <header class="card-head"><h2>Details</h2></header>
+    <dl class="kv">
+      <dt>Test case</dt>
+      <dd>{% if defect.test_case_id %}<a href="/test-cases/{{ defect.test_case_id }}">{{ defect.test_case_id }}</a>{% else %}—{% endif %} {% if defect.test_title %}<span class="muted">· {{ defect.test_title }}</span>{% endif %}</dd>
+      <dt>Story</dt><dd>{{ defect.story_id or '—' }}</dd>
+      <dt>Environment</dt><dd>{{ defect.environment or '—' }}</dd>
+      <dt>Expected</dt><dd>{{ defect.expected or '—' }}</dd>
+      <dt>Actual</dt><dd>{{ defect.actual or '—' }}</dd>
+    </dl>
+    {% set reproduce, executed = defect.steps|steps_split %}
+    <h3>Steps to reproduce</h3>
+    <ol class="steps">{% for s in reproduce %}<li>{{ s }}</li>{% endfor %}</ol>
+    {% if executed %}
+    <details><summary>Automated steps executed</summary><ol class="steps">{% for s in executed %}<li>{{ s }}</li>{% endfor %}</ol></details>
+    {% endif %}
+    {% if defect.error %}
+    <details><summary>Error output</summary><pre class="error-box">{{ defect.error }}</pre></details>
+    {% endif %}
+  </section>
+  <section class="card">
+    <header class="card-head">
+      <h2>Triage</h2>
+      <div class="actions">
+        <form method="post" action="/defects/{{ defect.id }}/triage">{{ csrf }}<button class="btn secondary small"{% if not meta.ai.enabled %} disabled title="Set ANTHROPIC_API_KEY to enable"{% endif %}>✦ AI triage</button></form>
+      </div>
+    </header>
+    {% set triage = defect.triage %}
+    {% if triage %}
+    <div class="triage">
+      <p>{{ badge(triage.category) }} <span class="muted">{{ (triage.confidence * 100)|round|int }}% confidence · {{ 'AI (' ~ triage.model ~ ')' if triage.mode == 'ai' else 'rule-based' }}</span></p>
+      {% if triage.mode == 'ai' and triage.summary %}
+      <form method="post" action="/defects/{{ defect.id }}">
+        {{ csrf }}<input type="hidden" name="title" value="{{ triage.summary }}">
+        <p><strong>Suggested title:</strong> {{ triage.summary }} <button class="link">use</button></p>
+      </form>
+      {% endif %}
+      <p><strong>Root cause:</strong> {{ triage.rootCause }}</p>
+      <p><strong>Suggested fix:</strong> {{ triage.suggestedFix }}</p>
+      {% if triage.suggestedSeverity %}<p>Suggested severity: {{ badge(triage.suggestedSeverity) }}</p>{% endif %}
+      {% if triage.duplicateOf %}<p class="alert warn">Possible duplicate of {{ triage.duplicateOf }}</p>{% endif %}
+    </div>
+    {% else %}
+    {{ empty('No triage yet.') }}
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <header class="card-head"><h2>Evidence</h2></header>
+  {% if defect.evidence %}
+  <div class="evidence">
+    {% for e in defect.evidence if e.contentType.startswith('image/') %}
+    <figure>
+      <a href="{{ e.path|file_url }}" target="_blank" rel="noreferrer"><img src="{{ e.path|file_url }}" alt="{{ e.name }}" loading="lazy"></a>
+      <figcaption>{{ e.name }}{% if e.runId %} · run #{{ e.runId }}{% endif %}</figcaption>
+    </figure>
+    {% endfor %}
+    {% for e in defect.evidence if e.contentType.startswith('video/') %}
+    <figure><video src="{{ e.path|file_url }}" controls preload="none" aria-label="{{ e.name }}"></video><figcaption>{{ e.name }}</figcaption></figure>
+    {% endfor %}
+  </div>
+  <p class="small">
+    {% for e in defect.evidence if not e.contentType.startswith('image/') and not e.contentType.startswith('video/') %}
+    <a href="{{ e.path|file_url }}" class="sep" target="_blank" rel="noreferrer"{% if e.name == 'trace' %} download{% endif %}>{{ 'trace.zip (open with playwright show-trace)' if e.name == 'trace' else e.name }}</a>
+    {% endfor %}
+  </p>
+  {% else %}
+  {{ empty('No evidence attached.') }}
+  {% endif %}
+</section>
+
+<div class="grid2" data-live="defect-history">
+  <section class="card">
+    <header class="card-head"><h2>History</h2></header>
+    <ul class="timeline">
+      {% for e in defect.events %}
+      <li><span class="muted small">{{ e.at|time }}</span> · <strong>{{ e.actor }}</strong>
+        {% if e.to_status %}{{ badge(e.from_status) }} → {{ badge(e.to_status) }}{% endif %}
+        {{ e.note }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>Linked results</h2></header>
+    {% if defect.results %}
+    <ul class="plain">{% for r in defect.results %}<li><a href="/runs/{{ r.run_id }}">Run #{{ r.run_id }}</a> · {{ r.project }} · {{ badge(r.outcome) }}</li>{% endfor %}</ul>
+    {% else %}
+    {{ empty('No automated results linked.') }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

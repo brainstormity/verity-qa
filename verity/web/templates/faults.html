@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat %}
+{% block title %}Fault injection{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Fault injection</h1>
+    <p class="muted">Switchable, deliberate bugs in the sample shop. They prove the suite works: with a fault on, its tests must fail and a defect must be logged; after the fix ships, the re-test must pass and verify the defect. Similar to mutation testing, at the feature level.</p>
+  </div>
+  <div class="actions">
+    <form method="post" action="/runs">{{ csrf }}<input type="hidden" name="suite" value="regression"><input type="hidden" name="label" value="Regression (fault check)"><input type="hidden" name="workers" value="2"><button class="btn primary">▶ Run regression</button></form>
+  </div>
+</header>
+
+{% if matrix %}
+<div data-live="faults">
+  <div class="stats">
+    {{ stat('Fault detection score', '—' if matrix.score is none else matrix.score ~ '%', 'faults caught the last time they were active', '' if matrix.score is none else 'good' if matrix.score == 100 else 'warn') }}
+    {{ stat('Faults active now', matrix.faults|selectattr('enabled')|list|length, 'of %d'|format(matrix.faults|length)) }}
+  </div>
+  <section class="card">
+    <header class="card-head"><h2>Demo flow</h2></header>
+    <ol class="flow">
+      <li>Switch faults on (four are on by default) and run the regression suite.</li>
+      <li>Failures become defects with evidence, severity and triage on the Defects board (and in Linear when connected).</li>
+      <li>Press <strong>Ship fix</strong>: the fault is switched off and its defects move to {{ badge('Fixed') }}.</li>
+      <li>Run again: passing re-tests move them to {{ badge('Verified') }}; close them, then generate the closure report.</li>
+    </ol>
+  </section>
+  <section class="card">
+    <table class="table">
+      <thead><tr><th>Active</th><th>Fault</th><th>Breaks</th><th>Should be caught by</th><th>Last verdict</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for f in matrix.faults %}
+        <tr>
+          <td>
+            <form method="post" action="/faults/{{ f.id }}">
+              {{ csrf }}
+              <label class="switch"><input type="checkbox" name="enabled" value="1" data-autosubmit{% if f.enabled %} checked{% endif %} aria-label="Toggle {{ f.title }}"><span></span></label>
+              <noscript><button class="btn secondary small">Apply</button></noscript>
+            </form>
+          </td>
+          <td><strong>{{ f.title }}</strong> <span class="muted small">{{ f.area }}</span><div class="muted small">{{ f.description }}</div></td>
+          <td>{{ f.breaks }}</td>
+          <td>{% for t in f.detectedBy %}<a href="/test-cases/{{ t }}" class="chip{% if t in f.caughtBy %} hit{% endif %}">{{ t }}</a>{% endfor %}</td>
+          <td>{{ badge(f.verdict) }} {% if f.runId %}<a href="/runs/{{ f.runId }}">#{{ f.runId }}</a>{% endif %}</td>
+          <td>{% if f.enabled %}<form method="post" action="/faults/{{ f.id }}/ship-fix">{{ csrf }}<button class="btn secondary small">Ship fix</button></form>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% else %}
+<div class="alert error">{{ problem }}</div>
+{% endif %}
+{% endblock %}

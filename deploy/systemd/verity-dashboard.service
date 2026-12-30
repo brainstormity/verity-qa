@@ -1,5 +1,5 @@
 [Unit]
-Description=Verity test automation dashboard
+Description=Verity QA test automation dashboard
 After=network-online.target verity-shop.service
 Wants=network-online.target
 
@@ -8,10 +8,9 @@ Type=simple
 User=__USER__
 WorkingDirectory=__APP_DIR__
 EnvironmentFile=__APP_DIR__/.env
-Environment=NODE_ENV=production
-Environment=NODE_OPTIONS=--disable-warning=ExperimentalWarning
-ExecStart=__APP_DIR__/node_modules/.bin/tsx apps/dashboard/server/index.ts
-# Playwright runs are child processes; stop them with the dashboard.
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__APP_DIR__/.venv/bin/python -m verity
+# Test runs (pytest + Chromium) are child processes; stop them with the dashboard.
 KillMode=control-group
 Restart=on-failure
 RestartSec=3

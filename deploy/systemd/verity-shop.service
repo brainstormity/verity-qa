@@ -1,5 +1,5 @@
 [Unit]
-Description=Verity sample app under test (ShopLite)
+Description=Verity QA sample app under test (ShopLite)
 After=network-online.target
 Wants=network-online.target
 
@@ -8,8 +8,8 @@ Type=simple
 User=__USER__
 WorkingDirectory=__APP_DIR__
 EnvironmentFile=__APP_DIR__/.env
-Environment=NODE_ENV=production
-ExecStart=__APP_DIR__/node_modules/.bin/tsx apps/shop/src/server.ts
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__APP_DIR__/.venv/bin/python -m verity_shop
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

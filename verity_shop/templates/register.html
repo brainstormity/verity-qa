@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+{% block title %}Create an account{% endblock %}
+{% macro field(id, label, type, autocomplete) %}
+<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <input id="{{ id }}" name="{{ id }}" type="{{ type }}" autocomplete="{{ autocomplete }}" value="{{ '' if type == 'password' else values.get(id, '') }}"
+    {% if errors.get(id) %}aria-invalid="true" aria-describedby="{{ id }}-error"{% endif %}>
+  {% if errors.get(id) %}
+  <p class="error" id="{{ id }}-error">{{ errors[id] }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block body %}
+<section class="narrow">
+<h1>Create an account</h1>
+<form method="post" action="/register" novalidate>
+  {{ field('name', 'Full name', 'text', 'name') }}
+  {{ field('email', 'Email', 'email', 'email') }}
+  {{ field('password', 'Password', 'password', 'new-password') }}
+  <p class="hint">At least 8 characters, including a number.</p>
+  <button type="submit" class="btn wide">Create account</button>
+</form>
+</section>
+{% endblock %}

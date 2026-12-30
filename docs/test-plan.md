@@ -73,4 +73,4 @@ As defined in the [strategy](test-strategy.md#7-entry-and-exit-criteria) and eva
 
 ## 8. Environment
 
-ShopLite at `BASE_URL` with test hooks enabled (data reset, fault injection), Node.js 22, Playwright Chromium. Shared instance on the team test server; CI uses the official Playwright container.
+ShopLite at `BASE_URL` with test hooks enabled (data reset, fault injection), Python 3.11, Playwright Chromium. Shared instance on the team test server; CI uses the official Playwright Python container.

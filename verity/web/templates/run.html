@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, progress %}
+{% block title %}Run #{{ run.id }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="crumbs"><a href="/runs">Test runs</a> / #{{ run.id }}</p>
+    <h1>Run #{{ run.id }} · {{ run.label }}</h1>
+    <p>{{ badge(run.status) }} <span class="muted">{{ run.started_at|time }} · {{ run.duration_ms|duration }} · projects: {{ run.projects|join(', ') }} · started from {{ run.trigger }}</span></p>
+    {% if run.faults %}<p class="muted small">Fault injection active: {{ run.faults|join(', ') }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    {% if live %}
+    <form method="post" action="/runs/{{ run.id }}/cancel">{{ csrf }}<button class="btn danger">Cancel</button></form>
+    {% elif run.failed > 0 %}
+    <form method="post" action="/runs/{{ run.id }}/rerun">{{ csrf }}<button class="btn secondary">↻ Re-run failures</button></form>
+    {% endif %}
+    {% if run.hasHtml %}<a class="btn secondary" href="/files/runs/{{ run.id }}/html/index.html" target="_blank" rel="noreferrer">HTML report ↗</a>{% endif %}
+    {% if not live and run.total > 0 %}<a class="btn secondary" href="/api/reports/execution/{{ run.id }}?format=html" target="_blank" rel="noreferrer">Execution report ↗</a>{% endif %}
+  </div>
+</header>
+{% if run.error %}<div class="alert error">{{ run.error }}</div>{% endif %}
+
+{% if live %}
+<section class="card" data-run="{{ run.id }}">
+  <header class="card-head"><h2>Live progress</h2></header>
+  {% set p = run.active.progress if run.active else {'done': 0, 'total': 0} %}
+  {{ progress(p.done, p.total) }}
+</section>
+{% else %}
+<div class="stats">
+  <a class="stat as-btn{% if not outcome %} on{% endif %}" href="/runs/{{ run.id }}">
+    <div class="stat-label">Total</div><div class="stat-value">{{ run.total }}</div>
+  </a>
+  {% for name, tone in (('passed', 'good'), ('failed', 'bad'), ('flaky', 'warn'), ('skipped', '')) %}
+  <a class="stat as-btn {{ tone }}{% if outcome == name %} on{% endif %}" href="/runs/{{ run.id }}{% if outcome != name %}?outcome={{ name }}{% endif %}">
+    <div class="stat-label">{{ name }}</div><div class="stat-value">{{ run[name] }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="card">
+  <header class="card-head"><h2>Results{% if outcome %} · {{ outcome }}{% endif %}</h2></header>
+  {% if results %}
+  <table class="table">
+    <thead><tr><th>Test</th><th>Test case</th><th>Project</th><th>Duration</th><th>Result</th></tr></thead>
+    <tbody>
+      {% for r in results %}
+      <tr class="clickable" data-toggle="result-{{ r.id }}">
+        <td><button type="button" class="link" aria-expanded="false" aria-label="Details"><span class="caret">▸</span></button> {{ r.title }}<div class="muted small">{{ r.title_path[1:-1]|join(' › ') }}</div></td>
+        <td>{% for t in r.test_case_ids %}<a href="/test-cases/{{ t }}" class="chip">{{ t }}</a>{% endfor %}</td>
+        <td>{{ r.project }}</td>
+        <td>{{ r.duration_ms|duration }}</td>
+        <td>{{ badge(r.outcome) }} {% if r.retries > 0 %}<span class="muted small">retry ×{{ r.retries }}</span>{% endif %}
+          {% if r.defect_id %}<a href="/defects/{{ r.defect_id }}" class="chip">{{ defect_key(r.defect_id) }}</a>{% endif %}</td>
+      </tr>
+      <tr class="detail-row" id="result-{{ r.id }}" hidden>
+        <td colspan="5">
+          {% if r.error_message %}<pre class="error-box">{{ r.error_message }}</pre>{% endif %}
+          {% for a in r.annotations if a.description %}<p class="muted small"><strong>{{ a.type }}:</strong> {{ a.description }}</p>{% endfor %}
+          {% if r.steps %}
+          <details>
+            <summary>Steps ({{ r.steps|length }})</summary>
+            <ol class="steps">{% for s in r.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+          </details>
+          {% endif %}
+          <div class="evidence">
+            {% for a in r.attachments if a.contentType.startswith('image/') %}
+            <a href="{{ a.path|file_url }}" target="_blank" rel="noreferrer"><img src="{{ a.path|file_url }}" alt="{{ a.name }}" loading="lazy"></a>
+            {% endfor %}
+            {% for a in r.attachments if a.contentType.startswith('video/') %}
+            <video src="{{ a.path|file_url }}" controls preload="none" aria-label="Recording of the failure"></video>
+            {% endfor %}
+          </div>
+          <p class="small">
+            {% for a in r.attachments if a.name == 'trace' %}<a href="{{ a.path|file_url }}" download>Download trace.zip</a>{% endfor %}
+            {% for a in r.attachments if a.name != 'trace' and not a.contentType.startswith('image/') and not a.contentType.startswith('video/') %}
+            <a href="{{ a.path|file_url }}" target="_blank" rel="noreferrer" class="sep">{{ a.name }}</a>
+            {% endfor %}
+            <span class="muted sep">{{ r.file }}:{{ r.line }}</span>
+          </p>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  {{ empty('No results' ~ (' with outcome ' ~ outcome if outcome else '') ~ '.') }}
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <header class="card-head"><h2>Console output</h2></header>
+  <pre class="console" id="console" tabindex="0">{{ log|join('\n') if log else ('Waiting for output…' if live else 'No output was captured.') }}</pre>
+</section>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, empty %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Reports</h1>
+    <p class="muted">Execution reports per run, a test closure report per cycle, and the traceability matrix.</p>
+  </div>
+</header>
+
+{% set query = 'runs=' ~ cycle ~ ('&ai=1' if ai else '') %}
+<section class="card">
+  <header class="card-head">
+    <h2>Test closure report</h2>
+    <div class="actions">
+      <form method="get" action="/reports">
+        <label class="inline">Cycle = last
+          <select name="runs" data-autosubmit>{% for n in (1, 3, 5, 10, 20, 40) %}<option{% if n == cycle %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+          runs</label>
+        <label class="inline check"><input type="checkbox" name="ai" value="1" data-autosubmit{% if ai %} checked{% endif %}> AI executive summary</label>
+        <button class="btn secondary small">Refresh</button>
+      </form>
+      <a class="btn secondary small" href="/api/reports/closure?{{ query }}&format=html" target="_blank" rel="noreferrer">Open printable ↗</a>
+      <a class="btn secondary small" href="/api/reports/closure?{{ query }}&format=md">Download .md</a>
+    </div>
+  </header>
+  {% if report %}
+  <div data-live="closure">
+    <div class="verdict {{ 'good' if report.recommendation == 'GO' else 'bad' if report.recommendation == 'NO-GO' else 'warn' }}">
+      <span>Recommendation</span>
+      <strong>{{ report.recommendation }}</strong>
+      <span class="muted small">{{ report.cycle.from|time }} → {{ report.cycle.to|time }} · {{ report.cycle.runs }} run{{ '' if report.cycle.runs == 1 else 's' }}</span>
+    </div>
+    <div class="stats">
+      {{ stat('Executed', report.execution.executed ~ '/' ~ report.execution.planned) }}
+      {{ stat('Pass rate', report.execution.passRate ~ '%') }}
+      {{ stat('Acceptance criteria verified', report.coverage.verified ~ '/' ~ report.coverage.acceptance, report.coverage.covered ~ ' covered by at least one test') }}
+      {% set sev = report.defects.openBySeverity %}
+      {{ stat('Open defects', report.defects.open, 'S1 %d · S2 %d · S3 %d · S4 %d'|format(sev.S1, sev.S2, sev.S3, sev.S4)) }}
+    </div>
+    <h3>Exit criteria</h3>
+    <table class="table compact">
+      <thead><tr><th>Criterion</th><th>Actual</th><th>Met</th></tr></thead>
+      <tbody>
+        {% for c in report.checks %}
+        <tr>
+          <td>{{ c.name }}{% if c.critical %}<span class="muted small"> · release-blocking</span>{% endif %}</td>
+          <td>{{ c.actual }}</td>
+          <td>{{ badge('passed' if c.met else 'failed') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <iframe class="report-frame" title="Closure report" src="/api/reports/closure?runs={{ cycle }}&format=html"></iframe>
+  {% else %}
+  <div class="alert error">{{ problem }}</div>
+  {% endif %}
+</section>
+
+<div class="grid2">
+  <section class="card" data-live="executions">
+    <header class="card-head"><h2>Execution reports</h2></header>
+    {% if history %}
+    <ul class="plain">
+      {% for r in history %}
+      <li><a href="/api/reports/execution/{{ r.id }}?format=html" target="_blank" rel="noreferrer">Run #{{ r.id }} · {{ r.label }}</a>
+        {{ badge(r.status) }} <span class="muted small">{{ r.started_at|time }}</span>
+        <a class="muted small" href="/api/reports/execution/{{ r.id }}?format=md">.md</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {{ empty('No runs yet.') }}
+    {% endif %}
+  </section>
+  <section class="card">
+    <header class="card-head"><h2>Traceability matrix</h2></header>
+    <p>Story → acceptance criterion → test cases → latest status, for audits and sign-off.</p>
+    <a class="btn secondary" href="/api/reports/rtm.csv">Download RTM (CSV)</a>
+    <p class="muted small">Also available as JUnit XML and the HTML report for every run (Test runs → run → links).</p>
+  </section>
+</div>
+{% endblock %}

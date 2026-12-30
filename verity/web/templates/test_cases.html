@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Test cases{% endblock %}
+{% macro options(values, selected) %}
+{% for value in values %}<option{% if value == selected %} selected{% endif %}>{{ value }}</option>{% endfor %}
+{% endmacro %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Test cases</h1>
+    <p class="muted">{{ cases|length }} test cases · {{ cases|selectattr('automation', 'equalto', 'automated')|list|length }} automated with Playwright · {{ cases|selectattr('status', 'equalto', 'draft')|list|length }} drafts awaiting review. Source: <code>qa/test-cases.yaml</code></p>
+  </div>
+  <div class="actions"><button type="button" class="btn primary" data-open="new-case">New test case</button></div>
+</header>
+
+<section class="card">
+  <form class="filters" method="get" action="/test-cases">
+    <input type="search" name="q" value="{{ filters.q }}" placeholder="Search id or title" aria-label="Search test cases">
+    <select name="story" aria-label="Story" data-autosubmit><option value="">All stories</option>{{ options(story_ids, filters.story) }}</select>
+    <select name="type" aria-label="Type" data-autosubmit><option value="">All types</option>{{ options(types, filters.type) }}</select>
+    <select name="automation" aria-label="Automation" data-autosubmit>
+      <option value="">Automated + manual</option>
+      <option value="automated"{% if filters.automation == 'automated' %} selected{% endif %}>Automated</option>
+      <option value="manual"{% if filters.automation == 'manual' %} selected{% endif %}>Manual</option>
+    </select>
+    <select name="status" aria-label="Status" data-autosubmit><option value="">Any status</option>{{ options(statuses, filters.status) }}</select>
+    <button class="btn secondary">Filter</button>
+  </form>
+  <div data-live="cases">
+    <table class="table">
+      <thead><tr><th>ID</th><th>Title</th><th>Story</th><th>Type</th><th>Priority</th><th>Automation</th><th>Latest result</th></tr></thead>
+      <tbody>
+        {% for c in rows %}
+        <tr class="clickable" data-href="/test-cases/{{ c.id }}">
+          <td><a href="/test-cases/{{ c.id }}">{{ c.id }}</a></td>
+          <td>{{ c.title }} {% if c.status == 'draft' %}{{ badge('draft') }}{% endif %} {% if c.source == 'ai' %}{{ badge('ai') }}{% endif %}</td>
+          <td>{{ c.story_id }}</td>
+          <td>{{ c.type }}</td>
+          <td>{{ c.priority }}</td>
+          <td>{{ c.automation }}</td>
+          <td>{{ badge(c.latest.status) }}{% if c.latest.runId %} <span class="muted small">run #{{ c.latest.runId }}</span>{% elif c.latest.source == 'manual' %} <span class="muted small">manual</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not rows %}{{ empty('No test cases match these filters.') }}{% endif %}
+  </div>
+</section>
+
+<dialog class="modal" id="new-case" aria-labelledby="new-case-title">
+  <form method="post" action="/test-cases" class="modal-body">
+    {{ csrf }}
+    <header class="card-head"><h2 id="new-case-title">New manual test case</h2><button type="button" class="btn ghost small" data-close aria-label="Close">✕</button></header>
+    <label>Title<input name="title" required></label>
+    <div class="row">
+      <label>Story<select name="story_id">{{ options(story_ids, filters.story) }}</select></label>
+      <label>Type<select name="type">{{ options(types, 'functional') }}</select></label>
+      <label>Priority<select name="priority">{{ options(priorities, 'P2') }}</select></label>
+    </div>
+    <label>Steps (one per line: action | expected result)<textarea name="steps" rows="5">Open the page | The page loads</textarea></label>
+    <div class="actions"><button class="btn primary">Create</button></div>
+  </form>
+</dialog>
+{% endblock %}

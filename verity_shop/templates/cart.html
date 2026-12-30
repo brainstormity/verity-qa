@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% block title %}Cart{% endblock %}
+{% block body %}
+{% if not totals.lines %}
+<h1>Your cart</h1><div class="empty" data-testid="cart-empty"><p>Your cart is empty.</p><a class="btn" href="/">Browse the catalog</a></div>
+{% else %}
+<h1>Your cart</h1>
+<div class="cart-layout">
+<table class="cart" aria-label="Cart items">
+  <thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Qty</th><th scope="col">Total</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for line in totals.lines %}
+<tr data-testid="cart-line" data-product-id="{{ line.product_id }}">
+  <th scope="row"><a href="/products/{{ line.product_id }}">{{ line.name }}</a></th>
+  <td data-testid="unit-price">{{ line.unit_cents|money }}</td>
+  <td><label class="sr-only" for="qty-{{ line.product_id }}">Quantity for {{ line.name }}</label>
+    <input id="qty-{{ line.product_id }}" class="qty" type="number" min="1" max="{{ MAX_QTY }}" value="{{ line.qty }}" data-qty="{{ line.product_id }}"></td>
+  <td data-testid="line-total">{{ line.line_cents|money }}</td>
+  <td><button type="button" class="link danger" data-remove="{{ line.product_id }}" aria-label="Remove {{ line.name }}">Remove</button></td>
+</tr>
+  {% endfor %}
+  </tbody>
+</table>
+<aside class="summary" aria-label="Order summary">
+  <form method="post" action="/cart/promo" class="promo">
+    <label for="promo">Promo code</label>
+    <div class="row"><input id="promo" name="code" value="{{ promo_input }}" autocomplete="off"><button type="submit" class="btn secondary">Apply</button></div>
+  </form>
+  <div id="totals">{% include "_totals.html" %}</div>
+  <p class="muted small" data-testid="shipping-hint">Free shipping on orders over $50.00.</p>
+  <a class="btn wide" href="/checkout" data-testid="checkout">Checkout</a>
+</aside>
+</div>
+{% endif %}
+{% endblock %}
