@@ -1,4 +1,4 @@
-# Verity
+# Verity QA
 
 **An end-to-end test automation platform built on Playwright.** It takes a product from written requirements to a signed-off release: test design, automated and manual execution, defect tracking with evidence, re-testing and a test closure report. A dashboard runs all of it, AI handles the parts scripted tests can't, and Linear can serve as the shared tracker.
 
